@@ -40,10 +40,14 @@ type foodResponse struct {
 }
 
 type foodStatisticsResponse struct {
-	TotalWeightKg             float64  `json:"totalWeightKg"`
-	FirstConsumedDate         *string  `json:"firstConsumedDate"`
-	LastConsumedDate          *string  `json:"lastConsumedDate"`
-	AveragePortionWeightGrams *float64 `json:"averagePortionWeightGrams"`
+	TotalWeightKg             float64                   `json:"totalWeightKg"`
+	AveragePortionWeightGrams *float64                  `json:"averagePortionWeightGrams"`
+	RecentConsumptions        []foodConsumptionResponse `json:"recentConsumptions"`
+}
+
+type foodConsumptionResponse struct {
+	DT          string  `json:"dt"`
+	WeightGrams float64 `json:"weightGrams"`
 }
 
 type foodDetailsResponse struct {
@@ -214,14 +218,12 @@ func toFoodDetailsResponse(details entity.FoodDetails) foodDetailsResponse {
 	statistics := &foodStatisticsResponse{
 		TotalWeightKg:             details.Statistics.TotalWeight / 1000,
 		AveragePortionWeightGrams: details.Statistics.AveragePortionWeight,
+		RecentConsumptions:        make([]foodConsumptionResponse, 0, len(details.Statistics.RecentConsumptions)),
 	}
-	if details.Statistics.FirstConsumedDate != nil {
-		value := details.Statistics.FirstConsumedDate.Format(dateLayout)
-		statistics.FirstConsumedDate = &value
-	}
-	if details.Statistics.LastConsumedDate != nil {
-		value := details.Statistics.LastConsumedDate.Format(dateLayout)
-		statistics.LastConsumedDate = &value
+	for _, consumption := range details.Statistics.RecentConsumptions {
+		statistics.RecentConsumptions = append(statistics.RecentConsumptions, foodConsumptionResponse{
+			DT: consumption.DT.Format(dateLayout), WeightGrams: consumption.Weight,
+		})
 	}
 	response.Statistics = statistics
 	return response

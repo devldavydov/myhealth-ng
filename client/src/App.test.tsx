@@ -492,9 +492,12 @@ describe("MyHealth SPA", () => {
       carb100: 3.04,
       statistics: {
         totalWeightKg: 1.505,
-        firstConsumedDate: "2026-01-02",
-        lastConsumedDate: "2026-03-04",
-        averagePortionWeightGrams: 250.5
+        averagePortionWeightGrams: 250.5,
+        recentConsumptions: [
+          { dt: "2026-03-04", weightGrams: 300 },
+          { dt: "2026-03-04", weightGrams: 150 },
+          { dt: "2026-01-02", weightGrams: 200 }
+        ]
       }
     };
     const itemURL = `/api/food/${food.key}`;
@@ -518,12 +521,15 @@ describe("MyHealth SPA", () => {
     expect(screen.getByLabelText("Углеводы, г")).toHaveValue("3");
     expect(screen.getByRole("heading", { name: "Статистика" })).toBeInTheDocument();
     expect(screen.getByText("1,505 кг")).toBeInTheDocument();
-    expect(screen.getByText("02.01.2026")).toBeInTheDocument();
-    expect(screen.getByText("04.03.2026")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "02.01.2026" })).toHaveAttribute("href", "/journal?dt=2026-01-02");
+    expect(screen.getAllByRole("link", { name: "04.03.2026" })).toHaveLength(2);
+    expect(screen.getByText("300 г")).toBeInTheDocument();
+    expect(screen.getByText("150 г")).toBeInTheDocument();
+    expect(screen.getByText("200 г")).toBeInTheDocument();
     expect(screen.getByText("250,5 г")).toBeInTheDocument();
     const statisticsHeading = screen.getByRole("heading", { name: "Статистика" });
     expect(Array.from(statisticsHeading.parentElement?.querySelectorAll(".food-statistics-grid span") ?? []).map((element) => element.textContent)).toEqual([
-      "Первый приём", "Последний приём", "Съедено всего", "Средняя порция"
+      "Съедено всего", "Средняя порция"
     ]);
     fireEvent.change(screen.getByLabelText("Название"), { target: { value: "Творог мягкий" } });
     fireEvent.click(screen.getByRole("button", { name: "Сохранить изменения" }));
@@ -541,9 +547,8 @@ describe("MyHealth SPA", () => {
           ...food,
           statistics: {
             totalWeightKg: 0,
-            firstConsumedDate: null,
-            lastConsumedDate: null,
-            averagePortionWeightGrams: null
+            averagePortionWeightGrams: null,
+            recentConsumptions: []
           }
         }
       });
@@ -554,7 +559,8 @@ describe("MyHealth SPA", () => {
 
     expect(await screen.findByRole("heading", { name: "Статистика" })).toBeInTheDocument();
     expect(screen.getByText("0 кг")).toBeInTheDocument();
-    expect(screen.getAllByText("—")).toHaveLength(3);
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.getByText("Приёмов пока нет.")).toBeInTheDocument();
   });
 
   it("не показывает статистику для продукта Много еды", async () => {

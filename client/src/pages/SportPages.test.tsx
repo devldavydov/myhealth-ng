@@ -14,8 +14,8 @@ it("задаёт период в шесть календарных месяце�
 it("сохраняет отдельные категории для одного и двух столбцов графика", () => {
   const sport = { key: "run", name: "Бег", unit: "км", comment: "" };
   const activities = [
-    { dt: "2026-09-18", sport, sets: [5] },
-    { dt: "2026-09-17", sport, sets: [4, 2] }
+    { dt: "2026-09-18", sport, sets: [5], comment: "" },
+    { dt: "2026-09-17", sport, sets: [4, 2], comment: "" }
   ];
 
   expect(buildSportChartData(activities.slice(0, 1), "run")).toEqual([
@@ -33,9 +33,9 @@ it("показывает отсортированный список и итог
   const sportA = { key: "a", name: "Брусья", unit: "шт", comment: "" };
   const sportB = { key: "b", name: "Турник", unit: "шт", comment: "" };
   const activities = [
-    { dt: "2026-09-18", sport: sportB, sets: [5, 3] },
-    { dt: "2026-09-18", sport: sportA, sets: [8, 6] },
-    { dt: "2026-09-17", sport: sportB, sets: [4] }
+    { dt: "2026-09-18", sport: sportB, sets: [5, 3], comment: "Уверенно" },
+    { dt: "2026-09-18", sport: sportA, sets: [8, 6], comment: "" },
+    { dt: "2026-09-17", sport: sportB, sets: [4], comment: "" }
   ];
   vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: string) => {
     if (input.startsWith("/api/sport-activity?")) return response({ data: activities });
@@ -49,6 +49,7 @@ it("показывает отсортированный список и итог
   expect(rows[0]).toHaveTextContent("Брусья");
   expect(rows[1]).toHaveTextContent("Турник");
   expect(rows[1]).toHaveTextContent("Итого: 8 шт");
+  expect(rows[1]).toHaveTextContent("Уверенно");
   const sportLinks = screen.getAllByRole("link", { name: "Редактировать вид спорта Турник" });
   expect(sportLinks).toHaveLength(2);
   sportLinks.forEach((link) => expect(link).toHaveAttribute("href", "/sport/b/edit"));

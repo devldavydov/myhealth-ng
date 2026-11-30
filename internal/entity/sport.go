@@ -16,15 +16,17 @@ type SportData struct {
 }
 
 type SportActivity struct {
-	DT    time.Time
-	Sport Sport
-	Sets  []float64
+	DT      time.Time
+	Sport   Sport
+	Sets    []float64
+	Comment string
 }
 
 type SportActivityData struct {
 	DT       time.Time
 	SportKey string
 	Sets     []float64
+	Comment  string
 }
 
 type SportActivityRange struct {

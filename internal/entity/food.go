@@ -30,9 +30,13 @@ type FoodData struct {
 
 type FoodStatistics struct {
 	TotalWeight          float64
-	FirstConsumedDate    *time.Time
-	LastConsumedDate     *time.Time
 	AveragePortionWeight *float64
+	RecentConsumptions   []FoodConsumption
+}
+
+type FoodConsumption struct {
+	DT     time.Time
+	Weight float64
 }
 
 type FoodDetails struct {

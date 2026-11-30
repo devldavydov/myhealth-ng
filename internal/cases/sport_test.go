@@ -36,11 +36,11 @@ func TestSportActivityValidatesAndNormalizes(t *testing.T) {
 	repository := &sportActivityRepositoryStub{}
 	useCases := NewSportActivity(repository)
 	dt := time.Date(2026, time.September, 18, 19, 30, 0, 0, time.Local)
-	_, err := useCases.Save(context.Background(), " user ", entity.SportActivityData{DT: dt, SportKey: " турник ", Sets: []float64{5, 3}})
+	_, err := useCases.Save(context.Background(), " user ", entity.SportActivityData{DT: dt, SportKey: " турник ", Sets: []float64{5, 3}, Comment: "  Было тяжело  "})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if repository.userID != "user" || repository.saved.SportKey != "турник" || repository.saved.DT.Hour() != 0 {
+	if repository.userID != "user" || repository.saved.SportKey != "турник" || repository.saved.DT.Hour() != 0 || repository.saved.Comment != "Было тяжело" {
 		t.Fatalf("user=%q saved=%+v", repository.userID, repository.saved)
 	}
 	for _, sets := range [][]float64{nil, {}, {0}, {-1}, {math.Inf(1)}} {

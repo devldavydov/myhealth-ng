@@ -10,6 +10,7 @@
 .sport-activity-row time { color: #526964; font-size: 13px; font-weight: 700; }
 .sport-activity-row > div:nth-child(2) { display: grid; gap: 6px; }
 .sport-activity-row p { display: flex; flex-wrap: wrap; gap: 5px 12px; margin: 0; color: #657975; font-size: 12px; }
+.sport-activity-row .sport-activity-comment { display: block; color: #526964; line-height: 1.45; white-space: pre-wrap; }
 .sport-activity-row > strong { color: #126f68; white-space: nowrap; }
 .sport-table-wrap { overflow-x: auto; }
 .sport-table-wrap table { width: 100%; border-collapse: collapse; }

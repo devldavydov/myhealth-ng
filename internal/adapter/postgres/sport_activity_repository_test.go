@@ -13,7 +13,8 @@ func (stub sportActivityScannerStub) Scan(dest ...any) error {
 	*dest[2].(*string) = "Турник"
 	*dest[3].(*string) = "шт"
 	*dest[4].(*string) = "Подтягивания"
-	*dest[5].(*string) = stub.sets
+	*dest[5].(*string) = "Было тяжело"
+	*dest[6].(*string) = stub.sets
 	return nil
 }
 
@@ -22,7 +23,7 @@ func TestScanSportActivityDecodesRealArrayJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(item.Sets) != 3 || item.Sets[0] != 5 || item.Sets[2] != 3.5 {
+	if len(item.Sets) != 3 || item.Sets[0] != 5 || item.Sets[2] != 3.5 || item.Comment != "Было тяжело" {
 		t.Fatalf("sets=%v", item.Sets)
 	}
 }

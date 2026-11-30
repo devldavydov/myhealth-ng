@@ -120,6 +120,7 @@ func validateSportActivity(userID string, data entity.SportActivityData, require
 		data.DT = dateOnly(data.DT)
 	}
 	data.SportKey = strings.TrimSpace(data.SportKey)
+	data.Comment = strings.TrimSpace(data.Comment)
 	if data.SportKey == "" {
 		details["sportKey"] = []string{"Вид спорта обязателен"}
 	}

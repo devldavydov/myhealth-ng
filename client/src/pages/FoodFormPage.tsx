@@ -38,8 +38,8 @@ function parseNumber(value: string): number {
   return normalized === "" ? Number.NaN : Number(normalized);
 }
 
-function formatConsumedDate(value: string | null): string {
-  return value === null ? "—" : consumedDateFormat.format(new Date(`${value}T00:00:00`));
+function formatConsumedDate(value: string): string {
+  return consumedDateFormat.format(new Date(`${value}T00:00:00`));
 }
 
 function foodToForm(food: Food): FormState {
@@ -253,10 +253,23 @@ export function FoodFormPage() {
           <section className="food-form-card food-statistics-card" aria-labelledby="food-statistics-heading">
             <h2 id="food-statistics-heading">Статистика</h2>
             <div className="food-statistics-grid">
-              <div><span>Первый приём</span><strong>{formatConsumedDate(statistics.firstConsumedDate)}</strong></div>
-              <div><span>Последний приём</span><strong>{formatConsumedDate(statistics.lastConsumedDate)}</strong></div>
               <div><span>Съедено всего</span><strong>{kilogramFormat.format(statistics.totalWeightKg)} кг</strong></div>
               <div><span>Средняя порция</span><strong>{statistics.averagePortionWeightGrams === null ? "—" : `${portionFormat.format(statistics.averagePortionWeightGrams)} г`}</strong></div>
+            </div>
+            <div className="food-recent-consumptions">
+              <h3>Последние приёмы</h3>
+              {statistics.recentConsumptions.length === 0 ? (
+                <p className="empty">Приёмов пока нет.</p>
+              ) : (
+                <ul>
+                  {statistics.recentConsumptions.map((consumption, index) => (
+                    <li key={`${consumption.dt}-${index}`}>
+                      <Link to={`/journal?dt=${encodeURIComponent(consumption.dt)}`}>{formatConsumedDate(consumption.dt)}</Link>
+                      <strong>{portionFormat.format(consumption.weightGrams)} г</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </section>
         )}

@@ -11,9 +11,13 @@ export interface Food {
 
 export interface FoodStatistics {
   totalWeightKg: number;
-  firstConsumedDate: string | null;
-  lastConsumedDate: string | null;
   averagePortionWeightGrams: number | null;
+  recentConsumptions: FoodConsumption[];
+}
+
+export interface FoodConsumption {
+  dt: string;
+  weightGrams: number;
 }
 
 export interface FoodDetails extends Food {
@@ -370,8 +374,8 @@ export async function deleteWeight(dt: string): Promise<void> {
 
 export interface Sport { key: string; name: string; unit: string; comment: string; }
 export type SportData = Omit<Sport, "key">;
-export interface SportActivityEntry { dt: string; sport: Sport; sets: number[]; }
-export interface SportActivityData { dt: string; sportKey: string; sets: number[]; }
+export interface SportActivityEntry { dt: string; sport: Sport; sets: number[]; comment: string; }
+export interface SportActivityData { dt: string; sportKey: string; sets: number[]; comment: string; }
 export async function getSports(query: PageQuery = {}): Promise<Page<Sport>> { return getPage<Sport>("/api/sport", query); }
 export async function getSport(key: string): Promise<Sport> { return (await apiRequest<{ data: Sport }>(`/api/sport/${encodeURIComponent(key)}`)).data; }
 export async function createSport(data: SportData): Promise<Sport> { return (await apiRequest<{ data: Sport }>("/api/sport", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })).data; }

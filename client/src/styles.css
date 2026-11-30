@@ -131,6 +131,12 @@ h2 { margin-bottom: 0; font-size: 31px; letter-spacing: -.035em; }
 }
 .food-statistics-grid span { color: #667b76; font-size: 12px; font-weight: 700; }
 .food-statistics-grid strong { min-width: 0; color: #126f68; font-size: 20px; overflow-wrap: anywhere; }
+.food-recent-consumptions { margin-top: 20px; }
+.food-recent-consumptions h3 { margin-bottom: 10px; font-size: 15px; }
+.food-recent-consumptions ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.food-recent-consumptions li { display: flex; justify-content: space-between; gap: 16px; align-items: center; min-height: 42px; padding: 9px 12px; border: 1px solid #e2ebe8; border-radius: 10px; background: #fbfdfc; }
+.food-recent-consumptions a { color: #126f68; font-weight: 800; }
+.food-recent-consumptions strong { white-space: nowrap; }
 input, textarea {
   width: 100%;
   padding: 12px 13px;

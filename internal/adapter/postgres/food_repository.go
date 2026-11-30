@@ -88,36 +88,48 @@ func (repository *FoodRepository) List(ctx context.Context, request entity.PageR
 func (repository *FoodRepository) Get(ctx context.Context, userID, key string) (entity.FoodDetails, error) {
 	var details entity.FoodDetails
 	var statistics entity.FoodStatistics
-	var firstConsumedDate, lastConsumedDate sql.NullTime
 	var averagePortionWeight sql.NullFloat64
 	err := repository.db.QueryRowContext(ctx, `
 SELECT f.key, f.name, f.brand, f.cal100, f.prot100, f.fat100, f.carb100, f.comment,
        COALESCE(SUM(j.food_weight), 0)::double precision,
-       MIN(j.dt), MAX(j.dt), AVG(j.food_weight)::double precision
+       AVG(j.food_weight)::double precision
 FROM food f
 LEFT JOIN journal j ON j.food_key = f.key AND j.user_id = $2
 WHERE f.key = $1
 GROUP BY f.key, f.name, f.brand, f.cal100, f.prot100, f.fat100, f.carb100, f.comment`, key, userID).Scan(
 		&details.Food.Key, &details.Food.Name, &details.Food.Brand, &details.Food.Cal100,
 		&details.Food.Prot100, &details.Food.Fat100, &details.Food.Carb100, &details.Food.Comment,
-		&statistics.TotalWeight, &firstConsumedDate, &lastConsumedDate, &averagePortionWeight,
+		&statistics.TotalWeight, &averagePortionWeight,
 	)
 	if err != nil {
 		return entity.FoodDetails{}, mapQueryError("get food", err)
-	}
-	if firstConsumedDate.Valid {
-		value := firstConsumedDate.Time
-		statistics.FirstConsumedDate = &value
-	}
-	if lastConsumedDate.Valid {
-		value := lastConsumedDate.Time
-		statistics.LastConsumedDate = &value
 	}
 	if averagePortionWeight.Valid {
 		value := averagePortionWeight.Float64
 		statistics.AveragePortionWeight = &value
 	}
 	if details.Food.Name != entity.FoodStatisticsExcludedName {
+		statistics.RecentConsumptions = make([]entity.FoodConsumption, 0, 5)
+		rows, err := repository.db.QueryContext(ctx, `
+SELECT dt, food_weight::double precision
+FROM journal
+WHERE food_key = $1 AND user_id = $2
+ORDER BY dt DESC, meal DESC
+LIMIT 5`, key, userID)
+		if err != nil {
+			return entity.FoodDetails{}, fmt.Errorf("list recent food consumptions: %w", err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var consumption entity.FoodConsumption
+			if err := rows.Scan(&consumption.DT, &consumption.Weight); err != nil {
+				return entity.FoodDetails{}, fmt.Errorf("scan recent food consumption: %w", err)
+			}
+			statistics.RecentConsumptions = append(statistics.RecentConsumptions, consumption)
+		}
+		if err := rows.Err(); err != nil {
+			return entity.FoodDetails{}, fmt.Errorf("iterate recent food consumptions: %w", err)
+		}
 		details.Statistics = &statistics
 	}
 	return details, nil

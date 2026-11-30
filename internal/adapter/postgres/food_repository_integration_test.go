@@ -91,18 +91,26 @@ func TestFoodRepositoryWithPostgres(t *testing.T) {
 		t.Fatalf("updated=%+v err=%v", updated, err)
 	}
 	loaded, err := repository.Get(ctx, "user-a", banana.Key)
-	if err != nil || loaded.Food.Name != updated.Name || loaded.Statistics == nil || loaded.Statistics.TotalWeight != 0 || loaded.Statistics.FirstConsumedDate != nil || loaded.Statistics.AveragePortionWeight != nil {
+	if err != nil || loaded.Food.Name != updated.Name || loaded.Statistics == nil || loaded.Statistics.TotalWeight != 0 || loaded.Statistics.AveragePortionWeight != nil || len(loaded.Statistics.RecentConsumptions) != 0 {
 		t.Fatalf("loaded=%+v err=%v", loaded, err)
 	}
 	if _, err := db.ExecContext(ctx, `INSERT INTO journal (user_id, dt, meal, food_key, food_weight) VALUES
         ('user-a', '2026-01-02', 'завтрак', $1, 200),
         ('user-a', '2026-01-04', 'ужин', $1, 300),
+		('user-a', '2026-01-05', 'завтрак', $1, 100),
+		('user-a', '2026-01-05', 'обед', $1, 150),
+		('user-a', '2026-01-06', 'полдник', $1, 250),
+		('user-a', '2026-01-07', 'ужин', $1, 400),
         ('user-b', '2026-01-01', 'обед', $1, 9000)`, banana.Key); err != nil {
 		t.Fatal(err)
 	}
 	loaded, err = repository.Get(ctx, "user-a", banana.Key)
-	if err != nil || loaded.Statistics == nil || loaded.Statistics.TotalWeight != 500 || loaded.Statistics.AveragePortionWeight == nil || math.Abs(*loaded.Statistics.AveragePortionWeight-250) > .0001 || loaded.Statistics.FirstConsumedDate == nil || loaded.Statistics.FirstConsumedDate.Day() != 2 || loaded.Statistics.LastConsumedDate == nil || loaded.Statistics.LastConsumedDate.Day() != 4 {
+	if err != nil || loaded.Statistics == nil || loaded.Statistics.TotalWeight != 1400 || loaded.Statistics.AveragePortionWeight == nil || math.Abs(*loaded.Statistics.AveragePortionWeight-233.333333) > .0001 {
 		t.Fatalf("statistics=%+v err=%v", loaded.Statistics, err)
+	}
+	recent := loaded.Statistics.RecentConsumptions
+	if len(recent) != 5 || recent[0].DT.Day() != 7 || recent[0].Weight != 400 || recent[2].DT.Day() != 5 || recent[2].Weight != 150 || recent[3].DT.Day() != 5 || recent[3].Weight != 100 || recent[4].DT.Day() != 4 {
+		t.Fatalf("recent consumptions=%+v", recent)
 	}
 	special := entity.Food{Key: "00000000-0000-4000-8000-000000000001", Name: entity.FoodStatisticsExcludedName}
 	if _, err := repository.Create(ctx, special); err != nil {

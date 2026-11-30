@@ -19,7 +19,7 @@ func NewSportActivityRepository(db *sql.DB) *SportActivityRepository {
 	return &SportActivityRepository{db: db}
 }
 func (repository *SportActivityRepository) List(ctx context.Context, userID string, period entity.SportActivityRange) ([]entity.SportActivity, error) {
-	rows, err := repository.db.QueryContext(ctx, `SELECT a.dt,s.key,s.name,s.unit,s.comment,array_to_json(a.sets)::text FROM sport_activity a JOIN sport s ON s.key=a.sport_key WHERE a.user_id=$1 AND ($2::date IS NULL OR a.dt >= $2::date) AND ($3::date IS NULL OR a.dt <= $3::date) ORDER BY a.dt DESC, lower(s.name), s.key`, userID, nullableDate(period.From), nullableDate(period.To))
+	rows, err := repository.db.QueryContext(ctx, `SELECT a.dt,s.key,s.name,s.unit,s.comment,a.comment,array_to_json(a.sets)::text FROM sport_activity a JOIN sport s ON s.key=a.sport_key WHERE a.user_id=$1 AND ($2::date IS NULL OR a.dt >= $2::date) AND ($3::date IS NULL OR a.dt <= $3::date) ORDER BY a.dt DESC, lower(s.name), s.key`, userID, nullableDate(period.From), nullableDate(period.To))
 	if err != nil {
 		return nil, fmt.Errorf("list sport activity: %w", err)
 	}
@@ -38,7 +38,7 @@ func (repository *SportActivityRepository) List(ctx context.Context, userID stri
 	return items, nil
 }
 func (repository *SportActivityRepository) Save(ctx context.Context, userID string, data entity.SportActivityData) (entity.SportActivity, error) {
-	item, err := scanSportActivity(repository.db.QueryRowContext(ctx, `INSERT INTO sport_activity (user_id,dt,sport_key,sets) VALUES ($1,$2,$3,$4) ON CONFLICT (user_id,dt,sport_key) DO UPDATE SET sets=EXCLUDED.sets RETURNING dt,(SELECT key FROM sport WHERE key=sport_key),(SELECT name FROM sport WHERE key=sport_key),(SELECT unit FROM sport WHERE key=sport_key),(SELECT comment FROM sport WHERE key=sport_key),array_to_json(sets)::text`, userID, data.DT, data.SportKey, data.Sets))
+	item, err := scanSportActivity(repository.db.QueryRowContext(ctx, `INSERT INTO sport_activity (user_id,dt,sport_key,sets,comment) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (user_id,dt,sport_key) DO UPDATE SET sets=EXCLUDED.sets,comment=EXCLUDED.comment RETURNING dt,(SELECT key FROM sport WHERE key=sport_key),(SELECT name FROM sport WHERE key=sport_key),(SELECT unit FROM sport WHERE key=sport_key),(SELECT comment FROM sport WHERE key=sport_key),comment,array_to_json(sets)::text`, userID, data.DT, data.SportKey, data.Sets, data.Comment))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return entity.SportActivity{}, port.ErrSportNotFound
@@ -68,7 +68,7 @@ func (repository *SportActivityRepository) Delete(ctx context.Context, userID st
 func scanSportActivity(row scanner) (entity.SportActivity, error) {
 	var item entity.SportActivity
 	var setsJSON string
-	if err := row.Scan(&item.DT, &item.Sport.Key, &item.Sport.Name, &item.Sport.Unit, &item.Sport.Comment, &setsJSON); err != nil {
+	if err := row.Scan(&item.DT, &item.Sport.Key, &item.Sport.Name, &item.Sport.Unit, &item.Sport.Comment, &item.Comment, &setsJSON); err != nil {
 		return item, err
 	}
 	if err := json.Unmarshal([]byte(setsJSON), &item.Sets); err != nil {

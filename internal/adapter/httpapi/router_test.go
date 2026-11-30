@@ -163,13 +163,15 @@ func (stub *foodUseCasesStub) Get(_ context.Context, userID, _ string) (entity.F
 	if stub.details != nil {
 		return *stub.details, stub.err
 	}
-	first := time.Date(2026, time.January, 2, 0, 0, 0, 0, time.UTC)
-	last := time.Date(2026, time.March, 4, 0, 0, 0, 0, time.UTC)
 	average := 250.5
 	return entity.FoodDetails{
 		Food: sampleFood,
 		Statistics: &entity.FoodStatistics{
-			TotalWeight: 1500, FirstConsumedDate: &first, LastConsumedDate: &last, AveragePortionWeight: &average,
+			TotalWeight: 1500, AveragePortionWeight: &average,
+			RecentConsumptions: []entity.FoodConsumption{
+				{DT: time.Date(2026, time.March, 4, 0, 0, 0, 0, time.UTC), Weight: 300},
+				{DT: time.Date(2026, time.January, 2, 0, 0, 0, 0, time.UTC), Weight: 200},
+			},
 		},
 	}, stub.err
 }
@@ -210,7 +212,7 @@ func TestFoodRoutes(t *testing.T) {
 	if details.Code != http.StatusOK || stub.userID != "00000000-0000-4000-8000-000000000000" {
 		t.Fatalf("get status=%d user=%q body=%s", details.Code, stub.userID, details.Body)
 	}
-	for _, fragment := range []string{`"totalWeightKg":1.5`, `"firstConsumedDate":"2026-01-02"`, `"lastConsumedDate":"2026-03-04"`, `"averagePortionWeightGrams":250.5`} {
+	for _, fragment := range []string{`"totalWeightKg":1.5`, `"averagePortionWeightGrams":250.5`, `"recentConsumptions":[{"dt":"2026-03-04","weightGrams":300},{"dt":"2026-01-02","weightGrams":200}]`} {
 		if !strings.Contains(details.Body.String(), fragment) {
 			t.Fatalf("missing %s in %s", fragment, details.Body)
 		}

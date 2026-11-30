@@ -14,11 +14,13 @@ type sportActivityRequest struct {
 	DT       *string    `json:"dt"`
 	SportKey *string    `json:"sportKey"`
 	Sets     *[]float64 `json:"sets"`
+	Comment  *string    `json:"comment"`
 }
 type sportActivityResponse struct {
-	DT    string        `json:"dt"`
-	Sport sportResponse `json:"sport"`
-	Sets  []float64     `json:"sets"`
+	DT      string        `json:"dt"`
+	Sport   sportResponse `json:"sport"`
+	Sets    []float64     `json:"sets"`
+	Comment string        `json:"comment"`
 }
 
 func newSportActivityHandler(activity port.SportActivityUseCases) *sportActivityHandler {
@@ -88,7 +90,11 @@ func decodeSportActivity(ctx *gin.Context) (entity.SportActivityData, error) {
 	if err != nil {
 		return entity.SportActivityData{}, err
 	}
-	return entity.SportActivityData{DT: dt, SportKey: *payload.SportKey, Sets: *payload.Sets}, nil
+	comment := ""
+	if payload.Comment != nil {
+		comment = *payload.Comment
+	}
+	return entity.SportActivityData{DT: dt, SportKey: *payload.SportKey, Sets: *payload.Sets, Comment: comment}, nil
 }
 func decodeSportActivityRange(ctx *gin.Context) (entity.SportActivityRange, error) {
 	from, err := parseOptionalWeightDate(ctx.Query("from"), "from")
@@ -102,7 +108,7 @@ func decodeSportActivityRange(ctx *gin.Context) (entity.SportActivityRange, erro
 	return entity.SportActivityRange{From: from, To: to}, nil
 }
 func toSportActivityResponse(item entity.SportActivity) sportActivityResponse {
-	return sportActivityResponse{DT: item.DT.Format(dateLayout), Sport: toSportResponse(item.Sport), Sets: item.Sets}
+	return sportActivityResponse{DT: item.DT.Format(dateLayout), Sport: toSportResponse(item.Sport), Sets: item.Sets, Comment: item.Comment}
 }
 func respondSportActivityError(ctx *gin.Context, err error) {
 	var validation *entity.ValidationError
