@@ -100,6 +100,12 @@ export interface ActiveCalories {
 
 export type ActiveCaloriesData = ActiveCalories;
 
+export interface GameScore {
+  game: "basketball";
+  bestScore: number;
+  updatedAt: string;
+}
+
 export type MealType = "завтрак" | "до обеда" | "обед" | "полдник" | "до ужина" | "ужин";
 
 export interface JournalTotals {
@@ -232,6 +238,31 @@ export async function deleteActiveCalories(dt: string): Promise<void> {
   const response = await fetch(`/api/active-calories/${encodeURIComponent(dt)}`, { method: "DELETE" });
   if (response.ok) return;
   let message = "Не удалось удалить активные калории";
+  try {
+    const body = (await response.json()) as { error?: string };
+    message = body.error ?? message;
+  } catch {
+    // Keep the fallback for a non-JSON proxy error.
+  }
+  throw new Error(message);
+}
+
+export async function getBasketballScore(): Promise<GameScore | null> {
+  return (await apiRequest<{ data: GameScore | null }>("/api/game-score/basketball")).data;
+}
+
+export async function saveBasketballScore(score: number): Promise<GameScore> {
+  return (await apiRequest<{ data: GameScore }>("/api/game-score/basketball", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ score })
+  })).data;
+}
+
+export async function deleteBasketballScore(): Promise<void> {
+  const response = await fetch("/api/game-score/basketball", { method: "DELETE" });
+  if (response.ok) return;
+  let message = "Не удалось сбросить рекорд";
   try {
     const body = (await response.json()) as { error?: string };
     message = body.error ?? message;

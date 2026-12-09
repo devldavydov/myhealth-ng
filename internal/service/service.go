@@ -65,6 +65,7 @@ func New(config Config) (*Service, error) {
 	sportRepository := postgresadapter.NewSportRepository(database)
 	sportActivityRepository := postgresadapter.NewSportActivityRepository(database)
 	dashboardRepository := postgresadapter.NewDashboardRepository(database)
+	gameScoreRepository := postgresadapter.NewGameScoreRepository(database)
 	foodCases := cases.NewFood(foodRepository)
 	weightCases := cases.NewWeight(weightRepository)
 	bundleCases := cases.NewBundle(bundleRepository)
@@ -74,7 +75,8 @@ func New(config Config) (*Service, error) {
 	sportCases := cases.NewSport(sportRepository)
 	sportActivityCases := cases.NewSportActivity(sportActivityRepository)
 	dashboardCases := cases.NewDashboard(dashboardRepository)
-	router := httpapi.NewRouterWithSportAndDashboard(foodCases, weightCases, bundleCases, settingsCases, journalCases, activeCaloriesCases, sportCases, sportActivityCases, dashboardCases, httpapi.Options{
+	gameScoreCases := cases.NewGameScore(gameScoreRepository)
+	router := httpapi.NewRouterWithSportDashboardAndGames(foodCases, weightCases, bundleCases, settingsCases, journalCases, activeCaloriesCases, sportCases, sportActivityCases, dashboardCases, gameScoreCases, httpapi.Options{
 		CertificateRequired: config.RequireClientCertificate,
 	})
 

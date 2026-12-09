@@ -34,6 +34,7 @@ go vet ./...
 npm --prefix client ci
 npm --prefix client run test
 npm --prefix client run build
+bash -n "$SCRIPT_DIR"/*.sh "$SCRIPT_DIR/launchers"/*.sh
 
 mkdir -p "$BUILD_DIR/frontend" "$BUILD_DIR/backend" "$PACKAGE_DIR/deployment/templates"
 cp -a "$PROJECT_DIR/client/dist/." "$BUILD_DIR/frontend/"
@@ -55,6 +56,8 @@ cp "$SCRIPT_DIR/install-server.sh" "$SCRIPT_DIR/upgrade-server.sh" \
 cp "$SCRIPT_DIR/templates/nginx.conf" "$PACKAGE_DIR/deployment/templates/"
 cp "$SCRIPT_DIR/templates/myhealth.service" "$PACKAGE_DIR/deployment/templates/"
 cp "$SCRIPT_DIR/README.md" "$PACKAGE_DIR/deployment/"
+cp "$SCRIPT_DIR/launchers/install.sh" "$SCRIPT_DIR/launchers/upgrade.sh" \
+  "$SCRIPT_DIR/launchers/uninstall.sh" "$PACKAGE_DIR/"
 
 printf '%s\n' "$VERSION" > "$BUILD_DIR/frontend/VERSION"
 printf '%s\n' "$VERSION" > "$BUILD_DIR/backend/VERSION"

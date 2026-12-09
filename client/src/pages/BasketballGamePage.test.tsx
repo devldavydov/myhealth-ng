@@ -1,0 +1,81 @@
+import { StrictMode } from "react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { BasketballGamePage, basketballFlightTop, calculateBasketballShot } from "./BasketballGamePage";
+
+function response(body: unknown) {
+  return { ok: true, json: async () => body };
+}
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("Баскетбольные броски", () => {
+  it("оценивает направление и силу броска", () => {
+    expect(calculateBasketballShot(50, 70, 50)).toEqual({ made: true, points: 3 });
+    expect(calculateBasketballShot(55, 78, 50)).toEqual({ made: true, points: 2 });
+    expect(calculateBasketballShot(70, 70, 50)).toEqual({ made: false, points: 0 });
+    expect(calculateBasketballShot(50, 30, 50)).toEqual({ made: false, points: 0 });
+    expect(basketballFlightTop(70, true)).toBe(16.5);
+    expect(basketballFlightTop(30, false)).toBeGreaterThan(16.5);
+    expect(basketballFlightTop(100, false)).toBeLessThan(16.5);
+  });
+
+  it("играет одной кнопкой и сохраняет результат после 30 секунд", async () => {
+    let savedScore: number | undefined;
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: string, init?: RequestInit) => {
+      if (input === "/api/game-score/basketball" && init?.method === "PUT") {
+        savedScore = (JSON.parse(String(init.body)) as { score: number }).score;
+        return response({ data: { game: "basketball", bestScore: Math.max(14, savedScore), updatedAt: "2026-12-09T12:00:00Z" } });
+      }
+      return response({ data: { game: "basketball", bestScore: 14, updatedAt: "2026-12-09T12:00:00Z" } });
+    }));
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    render(<StrictMode><BasketballGamePage /></StrictMode>);
+
+    expect(await screen.findByText("14")).toBeInTheDocument();
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole("button", { name: "Начать игру" }));
+    fireEvent.click(screen.getByRole("button", { name: "Зафиксировать направление" }));
+    await act(async () => { vi.advanceTimersByTime(690); });
+    fireEvent.click(screen.getByRole("button", { name: "Бросить" }));
+
+    expect(document.querySelector(".basketball-message")).toHaveTextContent("Мяч летит…");
+    expect(screen.getByText("Очки").nextElementSibling).toHaveTextContent("0");
+    await act(async () => { vi.advanceTimersByTime(719); });
+    expect(screen.getByText("Очки").nextElementSibling).toHaveTextContent("0");
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(screen.getByText("Попадание! +3")).toBeInTheDocument();
+    expect(within(screen.getByLabelText("Результат игры")).getByText("3")).toBeInTheDocument();
+    await act(async () => { vi.advanceTimersByTime(2_000); });
+    expect(screen.getByText("Очки").nextElementSibling).toHaveTextContent("3");
+    await act(async () => {
+      vi.advanceTimersByTime(30_000);
+      await Promise.resolve();
+    });
+    expect(savedScore).toBe(3);
+    expect(screen.getByRole("button", { name: "Играть ещё" })).toBeInTheDocument();
+  });
+
+  it("сбрасывает сохранённый рекорд после подтверждения", async () => {
+    const fetchMock = vi.fn().mockImplementation(async (_input: string, init?: RequestInit) => {
+      if (init?.method === "DELETE") return response(null);
+      return response({ data: { game: "basketball", bestScore: 14, updatedAt: "2026-12-09T12:00:00Z" } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<BasketballGamePage />);
+
+    expect(await screen.findByText("14")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Сбросить рекорд" }));
+    const dialog = screen.getByRole("dialog", { name: "Сбросить рекорд?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Сбросить" }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/game-score/basketball", { method: "DELETE" }));
+    expect(screen.getByText("Рекорд").nextElementSibling).toHaveTextContent("0");
+    expect(screen.queryByRole("dialog", { name: "Сбросить рекорд?" })).not.toBeInTheDocument();
+  });
+});

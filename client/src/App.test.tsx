@@ -105,6 +105,7 @@ describe("MyHealth SPA", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/dashboard?from=2026-08-20&to=2026-09-20", undefined));
     expect(screen.getByRole("link", { name: "M+ MyHealth" })).toHaveAttribute("href", "/journal");
     expect(within(screen.getByRole("navigation", { name: "Основная навигация" })).getByRole("link", { name: "Аналитика" }).querySelector("svg.navigation-icon")).toBeInTheDocument();
+    expect(within(screen.getByRole("navigation", { name: "Основная навигация" })).getByRole("link", { name: "Игры" }).querySelector("svg.navigation-icon")).toBeInTheDocument();
     expect(await screen.findByText("Анна")).toBeInTheDocument();
   });
 

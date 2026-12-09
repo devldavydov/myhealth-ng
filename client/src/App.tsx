@@ -1,8 +1,9 @@
 import "./user-badge.css";
 import "./sport.css";
 import "./sport-tabs.css";
+import "./game.css";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Activity, Apple, BookOpenText, ChartNoAxesCombined, ChevronDown, Dumbbell, PackageOpen, Scale, Settings } from "lucide-react";
+import { Activity, Apple, BookOpenText, ChartNoAxesCombined, ChevronDown, Dumbbell, Gamepad2, PackageOpen, Scale, Settings } from "lucide-react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { getCurrentUser, type CurrentUser } from "./api";
 import { FoodFormPage } from "./pages/FoodFormPage";
@@ -18,6 +19,7 @@ const BundlePage = lazy(() => import("./pages/BundlePage").then((module) => ({ d
 const BundleFormPage = lazy(() => import("./pages/BundleFormPage").then((module) => ({ default: module.BundleFormPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((module) => ({ default: module.SettingsPage })));
 const JournalPage = lazy(() => import("./pages/JournalPage").then((module) => ({ default: module.JournalPage })));
+const BasketballGamePage = lazy(() => import("./pages/BasketballGamePage").then((module) => ({ default: module.BasketballGamePage })));
 
 const sections = [
   { path: "/journal", label: "Журнал", icon: BookOpenText },
@@ -26,7 +28,8 @@ const sections = [
   { path: "/bundle", label: "Бандлы", icon: PackageOpen },
   { path: "/weight", label: "Вес", icon: Scale },
   { path: "/sport", label: "Спорт", icon: Dumbbell },
-  { path: "/sport-activity", label: "Активность", icon: Activity }
+  { path: "/sport-activity", label: "Активность", icon: Activity },
+  { path: "/games", label: "Игры", icon: Gamepad2 }
 ];
 
 const settingsSection = { label: "Настройки", icon: Settings };
@@ -88,7 +91,7 @@ export function App() {
           </button>
           <nav aria-label="Основная навигация" id="primary-navigation">
             {sections.map(({ path, label, icon: Icon }) => (
-              <NavLink key={path} onClick={() => setNavigationOpen(false)} to={path}>
+              <NavLink aria-label={label} key={path} onClick={() => setNavigationOpen(false)} to={path}>
                 <Icon aria-hidden="true" className="navigation-icon" size={18} strokeWidth={2.2} />
                 <span>{label}</span>
               </NavLink>
@@ -139,6 +142,11 @@ export function App() {
           <Route path="/weight" element={(
             <Suspense fallback={<div className="page"><p className="muted">Загрузка раздела…</p></div>}>
               <WeightPage />
+            </Suspense>
+          )} />
+          <Route path="/games" element={(
+            <Suspense fallback={<div className="page"><p className="muted">Загрузка игры…</p></div>}>
+              <BasketballGamePage />
             </Suspense>
           )} />
           <Route path="/settings" element={(

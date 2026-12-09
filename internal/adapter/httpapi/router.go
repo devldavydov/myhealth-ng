@@ -11,18 +11,22 @@ type Options struct {
 }
 
 func NewRouter(foodCases port.FoodUseCases, weightCases port.WeightUseCases, bundleCases port.BundleUseCases, settingsCases port.SettingsUseCases, journalCases port.JournalUseCases, activeCaloriesCases port.ActiveCaloriesUseCases, options Options) *gin.Engine {
-	return newRouter(foodCases, weightCases, bundleCases, settingsCases, journalCases, activeCaloriesCases, nil, nil, nil, options)
+	return newRouter(foodCases, weightCases, bundleCases, settingsCases, journalCases, activeCaloriesCases, nil, nil, nil, nil, options)
 }
 
 func NewRouterWithSport(foodCases port.FoodUseCases, weightCases port.WeightUseCases, bundleCases port.BundleUseCases, settingsCases port.SettingsUseCases, journalCases port.JournalUseCases, activeCaloriesCases port.ActiveCaloriesUseCases, sportCases port.SportUseCases, sportActivityCases port.SportActivityUseCases, options Options) *gin.Engine {
-	return newRouter(foodCases, weightCases, bundleCases, settingsCases, journalCases, activeCaloriesCases, sportCases, sportActivityCases, nil, options)
+	return newRouter(foodCases, weightCases, bundleCases, settingsCases, journalCases, activeCaloriesCases, sportCases, sportActivityCases, nil, nil, options)
 }
 
 func NewRouterWithSportAndDashboard(foodCases port.FoodUseCases, weightCases port.WeightUseCases, bundleCases port.BundleUseCases, settingsCases port.SettingsUseCases, journalCases port.JournalUseCases, activeCaloriesCases port.ActiveCaloriesUseCases, sportCases port.SportUseCases, sportActivityCases port.SportActivityUseCases, dashboardCases port.DashboardUseCases, options Options) *gin.Engine {
-	return newRouter(foodCases, weightCases, bundleCases, settingsCases, journalCases, activeCaloriesCases, sportCases, sportActivityCases, dashboardCases, options)
+	return newRouter(foodCases, weightCases, bundleCases, settingsCases, journalCases, activeCaloriesCases, sportCases, sportActivityCases, dashboardCases, nil, options)
 }
 
-func newRouter(foodCases port.FoodUseCases, weightCases port.WeightUseCases, bundleCases port.BundleUseCases, settingsCases port.SettingsUseCases, journalCases port.JournalUseCases, activeCaloriesCases port.ActiveCaloriesUseCases, sportCases port.SportUseCases, sportActivityCases port.SportActivityUseCases, dashboardCases port.DashboardUseCases, options Options) *gin.Engine {
+func NewRouterWithSportDashboardAndGames(foodCases port.FoodUseCases, weightCases port.WeightUseCases, bundleCases port.BundleUseCases, settingsCases port.SettingsUseCases, journalCases port.JournalUseCases, activeCaloriesCases port.ActiveCaloriesUseCases, sportCases port.SportUseCases, sportActivityCases port.SportActivityUseCases, dashboardCases port.DashboardUseCases, gameScoreCases port.GameScoreUseCases, options Options) *gin.Engine {
+	return newRouter(foodCases, weightCases, bundleCases, settingsCases, journalCases, activeCaloriesCases, sportCases, sportActivityCases, dashboardCases, gameScoreCases, options)
+}
+
+func newRouter(foodCases port.FoodUseCases, weightCases port.WeightUseCases, bundleCases port.BundleUseCases, settingsCases port.SettingsUseCases, journalCases port.JournalUseCases, activeCaloriesCases port.ActiveCaloriesUseCases, sportCases port.SportUseCases, sportActivityCases port.SportActivityUseCases, dashboardCases port.DashboardUseCases, gameScoreCases port.GameScoreUseCases, options Options) *gin.Engine {
 	router := gin.New()
 	_ = router.SetTrustedProxies(nil)
 	router.Use(gin.Logger(), recovery(), identity(options.CertificateRequired))
@@ -61,6 +65,12 @@ func newRouter(foodCases port.FoodUseCases, weightCases port.WeightUseCases, bun
 	if dashboardCases != nil {
 		dashboard := newDashboardHandler(dashboardCases)
 		router.GET("/api/dashboard", dashboard.get)
+	}
+	if gameScoreCases != nil {
+		gameScore := newGameScoreHandler(gameScoreCases)
+		router.GET("/api/game-score/:game", gameScore.get)
+		router.PUT("/api/game-score/:game", gameScore.save)
+		router.DELETE("/api/game-score/:game", gameScore.delete)
 	}
 	if sportCases != nil && sportActivityCases != nil {
 		sport := newSportHandler(sportCases)
