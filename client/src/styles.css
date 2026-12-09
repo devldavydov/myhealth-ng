@@ -236,6 +236,10 @@ input[aria-invalid="true"] { border-color: #c9535e; background: #fffafb; }
 .dialog-card h2 { font-size: 25px; }
 .dialog-message { margin-top: 14px; color: #657975; font-size: 14px; line-height: 1.6; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 26px; }
+.game-debug-dialog { width: min(100%, 900px); }
+.game-debug-hint { margin: 8px 0 14px; color: #657975; font-size: 12px; line-height: 1.5; }
+.game-debug-log { width: 100%; height: min(55dvh, 480px); margin: 0; padding: 14px; overflow: auto; border: 1px solid #cad8d4; border-radius: 12px; color: #d7eee8; background: #102522; white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.game-debug-actions { margin-top: 14px; }
 .copy-meal-form { display: grid; gap: 16px; margin-top: 18px; }
 .copy-meal-form label { display: grid; gap: 7px; color: #536965; font-size: 12px; font-weight: 700; }
 .copy-meal-form select { width: 100%; min-height: 48px; padding: 11px 36px 11px 13px; border: 1px solid #ccdad6; border-radius: 10px; color: #173330; background: #fbfdfc; font: inherit; }

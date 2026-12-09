@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BasketballGamePage, basketballFlightTop, calculateBasketballShot } from "./BasketballGamePage";
 
@@ -21,6 +21,8 @@ describe("Баскетбольные броски", () => {
     expect(calculateBasketballShot(70, 70, 50)).toEqual({ made: false, points: 0 });
     expect(calculateBasketballShot(50, 30, 50)).toEqual({ made: false, points: 0 });
     expect(basketballFlightTop(70, true)).toBe(16.5);
+    expect(basketballFlightTop(58, false)).toBe(16.5);
+    expect(basketballFlightTop(82, false)).toBe(16.5);
     expect(basketballFlightTop(30, false)).toBeGreaterThan(16.5);
     expect(basketballFlightTop(100, false)).toBeLessThan(16.5);
   });
@@ -40,11 +42,22 @@ describe("Баскетбольные броски", () => {
     expect(await screen.findByText("14")).toBeInTheDocument();
     vi.useFakeTimers();
     fireEvent.click(screen.getByRole("button", { name: "Начать игру" }));
-    fireEvent.click(screen.getByRole("button", { name: "Зафиксировать направление" }));
+    const control = screen.getByRole("button", { name: "Зафиксировать направление" });
+    control.focus();
+    const repeatedButtonSpace = createEvent.keyDown(control, { code: "Space", repeat: true });
+    fireEvent(control, repeatedButtonSpace);
+    expect(repeatedButtonSpace.defaultPrevented).toBe(true);
+    fireEvent.click(control);
+    fireEvent.keyDown(window, { code: "Space", repeat: true });
+    fireEvent.keyDown(window, { code: "Space", repeat: true });
+    expect(screen.getByText("Броски").nextElementSibling).toHaveTextContent("0");
     await act(async () => { vi.advanceTimersByTime(690); });
     fireEvent.click(screen.getByRole("button", { name: "Бросить" }));
+    fireEvent.keyDown(window, { code: "Space", repeat: true });
+    fireEvent.keyDown(window, { code: "Space", repeat: true });
 
     expect(document.querySelector(".basketball-message")).toHaveTextContent("Мяч летит…");
+    expect(screen.getByText("Броски").nextElementSibling).toHaveTextContent("1");
     expect(screen.getByText("Очки").nextElementSibling).toHaveTextContent("0");
     await act(async () => { vi.advanceTimersByTime(719); });
     expect(screen.getByText("Очки").nextElementSibling).toHaveTextContent("0");
@@ -53,6 +66,11 @@ describe("Баскетбольные броски", () => {
     expect(within(screen.getByLabelText("Результат игры")).getByText("3")).toBeInTheDocument();
     await act(async () => { vi.advanceTimersByTime(2_000); });
     expect(screen.getByText("Очки").nextElementSibling).toHaveTextContent("3");
+    fireEvent.click(screen.getByRole("button", { name: "Отладка" }));
+    const debugDialog = screen.getByRole("dialog", { name: "Баскетбольные броски" });
+    const debugContents = within(debugDialog).getByLabelText("Журнал отладки игры").textContent ?? "";
+    expect(debugContents.match(/score credited/g)).toHaveLength(1);
+    fireEvent.click(within(debugDialog).getByRole("button", { name: "Закрыть" }));
     await act(async () => {
       vi.advanceTimersByTime(30_000);
       await Promise.resolve();

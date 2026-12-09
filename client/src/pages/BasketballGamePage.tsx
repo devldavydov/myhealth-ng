@@ -1,12 +1,15 @@
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { deleteBasketballScore, getBasketballScore, saveBasketballScore } from "../api";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { GameDebugButton } from "../components/GameDebugDialog";
+import { getGameDebugLog, type GameDebugDetails } from "../gameDebug";
 
 const GAME_DURATION_SECONDS = 30;
 const AIM_MIN = 12;
 const AIM_MAX = 88;
 const PERFECT_POWER = 70;
 const SHOT_FLIGHT_MS = 720;
+const basketballDebugLog = getGameDebugLog("basketball");
 
 type GamePhase = "idle" | "aim" | "power" | "flight" | "result" | "finished";
 
@@ -30,7 +33,7 @@ export function calculateBasketballShot(aim: number, power: number, hoop: number
 }
 
 export function basketballFlightTop(power: number, made: boolean) {
-  if (made) return 16.5;
+  if (made || Math.abs(power - PERFECT_POWER) <= 12) return 16.5;
   return Math.min(58, Math.max(4, 69 - power * 0.75));
 }
 
@@ -56,6 +59,8 @@ export function BasketballGamePage() {
   const [resetOpen, setResetOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState("");
+  const [debugInstance] = useState(() => `basketball-${basketballDebugLog.nextInstanceID()}`);
+  const phaseRef = useRef<GamePhase>("idle");
   const scoreRef = useRef(0);
   const nextShotIDRef = useRef(1);
   const activeShotIDRef = useRef(0);
@@ -63,22 +68,56 @@ export function BasketballGamePage() {
   const aimDirectionRef = useRef(1);
   const powerDirectionRef = useRef(1);
 
+  const debug = useCallback((event: string, details?: GameDebugDetails) => {
+    basketballDebugLog.log(`${debugInstance} ${event}`, details);
+  }, [debugInstance]);
+
+  const changePhase = useCallback((nextPhase: GamePhase) => {
+    debug("phase change", { from: phaseRef.current, to: nextPhase });
+    phaseRef.current = nextPhase;
+    setPhase(nextPhase);
+  }, [debug]);
+
+  useEffect(() => {
+    debug("component mounted");
+    return () => debug("component unmounted");
+  }, [debug]);
+
+  useEffect(() => {
+    debug("state committed", {
+      phase,
+      active,
+      paused,
+      score,
+      shots,
+      timeLeft,
+      shotID: shot?.id ?? null
+    });
+  }, [active, debug, paused, phase, score, shot, shots, timeLeft]);
+
   useEffect(() => {
     let cancelled = false;
     void getBasketballScore()
-      .then((saved) => { if (!cancelled) setBestScore(saved?.bestScore ?? 0); })
-      .catch((reason: unknown) => { if (!cancelled) setError(reason instanceof Error ? reason.message : "Не удалось загрузить рекорд"); })
+      .then((saved) => {
+        debug("record loaded", { cancelled, bestScore: saved?.bestScore ?? 0 });
+        if (!cancelled) setBestScore(saved?.bestScore ?? 0);
+      })
+      .catch((reason: unknown) => {
+        debug("record load failed", { cancelled, reason: reason instanceof Error ? reason.message : String(reason) });
+        if (!cancelled) setError(reason instanceof Error ? reason.message : "Не удалось загрузить рекорд");
+      })
       .finally(() => { if (!cancelled) setLoadingScore(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [debug]);
 
   useEffect(() => {
     function handleVisibilityChange() {
+      debug("visibility changed", { state: document.visibilityState, hidden: document.hidden });
       setPaused(document.hidden);
     }
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
-  }, []);
+  }, [debug]);
 
   useEffect(() => {
     if (!active || paused) return;
@@ -90,16 +129,23 @@ export function BasketballGamePage() {
 
   useEffect(() => {
     if (!active || timeLeft > 0 || phase === "flight") return;
+    debug("game finished", { score: scoreRef.current, shots });
     setActive(false);
-    setPhase("finished");
+    changePhase("finished");
     setMessage(`Матч окончен: ${scoreRef.current} очков`);
     setSavingScore(true);
     setError("");
     void saveBasketballScore(scoreRef.current)
-      .then((saved) => setBestScore(saved.bestScore))
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Не удалось сохранить результат"))
+      .then((saved) => {
+        debug("score saved", { submitted: scoreRef.current, bestScore: saved.bestScore });
+        setBestScore(saved.bestScore);
+      })
+      .catch((reason: unknown) => {
+        debug("score save failed", { reason: reason instanceof Error ? reason.message : String(reason) });
+        setError(reason instanceof Error ? reason.message : "Не удалось сохранить результат");
+      })
       .finally(() => setSavingScore(false));
-  }, [active, phase, timeLeft]);
+  }, [active, changePhase, debug, phase, shots, timeLeft]);
 
   useEffect(() => {
     if (!active || paused || (phase !== "aim" && phase !== "power")) return;
@@ -129,34 +175,64 @@ export function BasketballGamePage() {
 
   useEffect(() => {
     if (!active || paused || phase !== "flight" || !shot) return;
+    debug("flight timer scheduled", {
+      shotID: shot.id,
+      points: shot.points,
+      activeShotID: activeShotIDRef.current,
+      resolvedShotID: resolvedShotIDRef.current,
+      delayMS: SHOT_FLIGHT_MS
+    });
+    let arrived = false;
     const arrival = window.setTimeout(() => {
-      if (activeShotIDRef.current !== shot.id || resolvedShotIDRef.current === shot.id) {
+      debug("flight timer fired", {
+        shotID: shot.id,
+        activeShotID: activeShotIDRef.current,
+        resolvedShotID: resolvedShotIDRef.current,
+        scoreBefore: scoreRef.current
+      });
+      if (activeShotIDRef.current !== shot.id) {
+        debug("arrival ignored: inactive shot", { shotID: shot.id, activeShotID: activeShotIDRef.current });
+        return;
+      }
+      if (resolvedShotIDRef.current === shot.id) {
+        debug("arrival ignored: already resolved", { shotID: shot.id });
         return;
       }
       resolvedShotIDRef.current = shot.id;
       const nextScore = scoreRef.current + shot.points;
+      arrived = true;
+      debug("score credited", { shotID: shot.id, points: shot.points, from: scoreRef.current, to: nextScore });
       scoreRef.current = nextScore;
       setScore(nextScore);
       setMessage(shot.made ? `Попадание! +${shot.points}` : "Мимо!");
-      setPhase("result");
+      changePhase("result");
     }, SHOT_FLIGHT_MS);
-    return () => window.clearTimeout(arrival);
-  }, [active, paused, phase, shot]);
+    return () => {
+      window.clearTimeout(arrival);
+      debug(arrived ? "flight timer cleaned after arrival" : "flight timer cancelled", { shotID: shot.id });
+    };
+  }, [active, changePhase, debug, paused, phase, shot]);
 
   useEffect(() => {
     if (!active || paused || phase !== "result") return;
+    debug("result delay scheduled", { shotID: shot?.id ?? null });
     const reset = window.setTimeout(() => {
+      debug("next shot prepared", { previousShotID: shot?.id ?? null });
       setShot(null);
       setPower(0);
       powerDirectionRef.current = 1;
       setHoop(randomHoopPosition());
       setMessage("Поймай кольцо прицелом");
-      setPhase("aim");
+      changePhase("aim");
     }, 400);
-    return () => window.clearTimeout(reset);
-  }, [active, paused, phase]);
+    return () => {
+      window.clearTimeout(reset);
+      debug("result delay cleaned", { shotID: shot?.id ?? null });
+    };
+  }, [active, changePhase, debug, paused, phase, shot]);
 
   const startGame = useCallback(() => {
+    debug("game started");
     scoreRef.current = 0;
     activeShotIDRef.current = 0;
     resolvedShotIDRef.current = 0;
@@ -172,32 +248,47 @@ export function BasketballGamePage() {
     setError("");
     setMessage("Поймай кольцо прицелом");
     setActive(true);
-    setPhase("aim");
-  }, []);
+    changePhase("aim");
+  }, [changePhase, debug]);
 
-  const performAction = useCallback(() => {
-    if (paused || phase === "flight" || phase === "result") return;
-    if (phase === "idle" || phase === "finished") {
+  const performAction = useCallback((source: "button" | "keyboard", input?: GameDebugDetails) => {
+    const currentPhase = phaseRef.current;
+    debug("action received", { source, phase: currentPhase, paused, ...input });
+    if (paused || currentPhase === "flight" || currentPhase === "result") {
+      debug("action ignored", { source, phase: currentPhase, paused });
+      return;
+    }
+    if (currentPhase === "idle" || currentPhase === "finished") {
       startGame();
       return;
     }
-    if (phase === "aim") {
+    if (currentPhase === "aim") {
       setMessage("Остановите силу в зелёной зоне");
-      setPhase("power");
+      changePhase("power");
       return;
     }
-    if (phase === "power") {
+    if (currentPhase === "power") {
       const result = calculateBasketballShot(aim, power, hoop);
       const shotID = nextShotIDRef.current++;
       activeShotIDRef.current = shotID;
+      debug("shot created", {
+        source,
+        shotID,
+        aim: Number(aim.toFixed(1)),
+        power: Number(power.toFixed(1)),
+        hoop: Number(hoop.toFixed(1)),
+        made: result.made,
+        points: result.points
+      });
       setShots((current) => current + 1);
       setShot({ ...result, id: shotID, x: aim, top: basketballFlightTop(power, result.made) });
       setMessage("Мяч летит…");
-      setPhase("flight");
+      changePhase("flight");
     }
-  }, [aim, hoop, paused, phase, power, startGame]);
+  }, [aim, changePhase, debug, hoop, paused, power, startGame]);
 
   async function resetBestScore() {
+    debug("record reset requested", { bestScore });
     setResetting(true);
     setError("");
     try {
@@ -207,10 +298,12 @@ export function BasketballGamePage() {
       setShots(0);
       setTimeLeft(GAME_DURATION_SECONDS);
       setBestScore(0);
-      setPhase("idle");
+      changePhase("idle");
       setMessage("Результат сброшен. Нажмите «Начать игру»");
       setResetOpen(false);
+      debug("record reset completed");
     } catch (reason) {
+      debug("record reset failed", { reason: reason instanceof Error ? reason.message : String(reason) });
       setError(reason instanceof Error ? reason.message : "Не удалось сбросить рекорд");
     } finally {
       setResetting(false);
@@ -220,13 +313,15 @@ export function BasketballGamePage() {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.code !== "Space") return;
-      if (event.target instanceof HTMLElement && event.target.closest("button, input, select, textarea, a")) return;
+      const interactiveTarget = event.target instanceof HTMLElement && Boolean(event.target.closest("button, input, select, textarea, a"));
+      debug("space keydown", { repeat: event.repeat, interactiveTarget, defaultPrevented: event.defaultPrevented, phase: phaseRef.current });
+      if (event.repeat || event.defaultPrevented || interactiveTarget) return;
       event.preventDefault();
-      performAction();
+      performAction("keyboard");
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [performAction]);
+  }, [debug, performAction]);
 
   const controlLabel = phase === "idle" ? "Начать игру"
     : phase === "finished" ? "Играть ещё"
@@ -267,10 +362,40 @@ export function BasketballGamePage() {
           <p className={`basketball-message ${phase === "result" && shot?.made ? "success" : ""}`} aria-live="polite">{message}</p>
           {error && <div className="error" role="alert">{error}</div>}
           <div className="basketball-actions">
-            <button className="button primary basketball-control" disabled={phase === "flight" || phase === "result" || savingScore} onClick={performAction} type="button">
+            <button
+              className="button primary basketball-control"
+              disabled={phase === "flight" || phase === "result" || savingScore}
+              onClick={(event) => performAction("button", {
+                clickCount: event.detail,
+                button: event.button,
+                pointerType: (event.nativeEvent as PointerEvent).pointerType || "mouse",
+                timeStamp: Math.round(event.timeStamp)
+              })}
+              onKeyDown={(event) => {
+                if (event.code === "Space" && event.repeat) event.preventDefault();
+              }}
+              onPointerDown={(event) => debug("control pointerdown", {
+                pointerID: event.pointerId,
+                pointerType: event.pointerType,
+                button: event.button,
+                isPrimary: event.isPrimary,
+                phase: phaseRef.current,
+                timeStamp: Math.round(event.timeStamp)
+              })}
+              onPointerUp={(event) => debug("control pointerup", {
+                pointerID: event.pointerId,
+                pointerType: event.pointerType,
+                button: event.button,
+                isPrimary: event.isPrimary,
+                phase: phaseRef.current,
+                timeStamp: Math.round(event.timeStamp)
+              })}
+              type="button"
+            >
               {savingScore ? "Сохраняем результат…" : controlLabel}
             </button>
             <button className="button secondary basketball-reset" disabled={active || resetting || bestScore === 0} onClick={() => setResetOpen(true)} type="button">Сбросить рекорд</button>
+            <GameDebugButton gameTitle="Баскетбольные броски" log={basketballDebugLog} />
           </div>
           <p className="basketball-key-hint">На компьютере можно нажимать <kbd>Пробел</kbd>. На телефоне используйте большую кнопку.</p>
         </div>
