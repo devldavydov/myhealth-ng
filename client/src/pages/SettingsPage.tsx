@@ -80,7 +80,10 @@ export function SettingsPage({ user }: SettingsPageProps) {
         <p className="eyebrow">{user.name}</p>
         <h1>Настройки</h1>
         <p className="page-description">Персональные параметры используются только для текущего пользователя.</p>
-        <p className="settings-user-id"><span>ID пользователя</span><code>{user.guid || "Загрузка…"}</code></p>
+        <dl className="settings-metadata">
+          <div><dt>ID пользователя</dt><dd><code>{user.guid || "Загрузка…"}</code></dd></div>
+          <div><dt>Версия приложения</dt><dd><code>{__APP_VERSION__}</code></dd></div>
+        </dl>
       </header>
 
       {loading ? <p className="muted">Загрузка настроек…</p> : loadError ? (

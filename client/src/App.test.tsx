@@ -178,6 +178,9 @@ describe("MyHealth SPA", () => {
 
     expect(await screen.findByRole("heading", { name: "Настройки" })).toBeInTheDocument();
     expect(await screen.findByText(user.guid)).toBeInTheDocument();
+    expect(screen.getByText("Версия приложения")).toBeInTheDocument();
+    expect(screen.getByText(__APP_VERSION__)).toBeInTheDocument();
+    expect(__APP_VERSION__).toMatch(/^\d{4}-\d{2}-\d{2}\+[0-9a-f]{7}$/);
     const limit = await screen.findByLabelText("Лимит ккал в день по умолчанию");
     expect(limit).toHaveValue("");
     fireEvent.change(limit, { target: { value: "около 2500 ккал" } });

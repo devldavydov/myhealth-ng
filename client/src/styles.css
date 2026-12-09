@@ -579,9 +579,11 @@ input[aria-invalid="true"] { border-color: #c9535e; background: #fffafb; }
 .settings-page .settings-card { width: min(620px, 100%); }
 .settings-card form { gap: 22px; }
 .settings-card .form-actions { margin-top: 4px; }
-.settings-user-id { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 14px 0 0; color: #657975; font-size: 12px; }
-.settings-user-id span { font-weight: 800; }
-.settings-user-id code { overflow-wrap: anywhere; color: #315e57; font: 600 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.settings-metadata { display: grid; gap: 6px; margin: 14px 0 0; color: #657975; font-size: 12px; }
+.settings-metadata > div { display: flex; flex-wrap: wrap; gap: 6px 10px; min-width: 0; }
+.settings-metadata dt { font-weight: 800; }
+.settings-metadata dd { min-width: 0; margin: 0; }
+.settings-metadata code { overflow-wrap: anywhere; color: #315e57; font: 600 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
 .settings-limit-field { display: grid; gap: 8px; }
 .settings-limit-field > label { color: #536965; font-size: 13px; font-weight: 700; }
 .settings-limit-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
