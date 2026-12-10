@@ -591,6 +591,10 @@ input[aria-invalid="true"] { border-color: #c9535e; background: #fffafb; }
 .settings-limit-field { display: grid; gap: 8px; }
 .settings-limit-field > label { color: #536965; font-size: 13px; font-weight: 700; }
 .settings-limit-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.settings-game-field { display: grid; gap: 8px; margin: 0; padding: 16px; border: 1px solid #dce8e4; border-radius: 14px; }
+.settings-game-field legend { padding: 0 6px; color: #173330; font-weight: 800; }
+.settings-game-field label { color: #536965; font-size: 13px; font-weight: 700; }
+.settings-game-field select { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #cadbd6; border-radius: 10px; color: #173330; background: #fbfdfc; font: inherit; }
 .save-success {
   padding: 13px 15px;
   border-radius: 11px;

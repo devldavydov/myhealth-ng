@@ -1,5 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { ApiError, getSettings, saveSettings, type CurrentUser } from "../api";
+import { ApiError, getSettings, saveSettings, type BasketballTimeOfDay, type CurrentUser } from "../api";
 import { CalorieCalculatorDialog } from "../components/CalorieCalculatorDialog";
 import { TimedNotification } from "../components/TimedNotification";
 
@@ -14,6 +14,7 @@ function fieldErrorFrom(error: unknown): string {
 
 export function SettingsPage({ user }: SettingsPageProps) {
   const [limit, setLimit] = useState("");
+  const [basketballTimeOfDay, setBasketballTimeOfDay] = useState<BasketballTimeOfDay>("random");
   const [fieldError, setFieldError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [saveError, setSaveError] = useState("");
@@ -28,7 +29,10 @@ export function SettingsPage({ user }: SettingsPageProps) {
     setLoading(true);
     void getSettings()
       .then((settings) => {
-        if (!cancelled) setLimit(settings.defaultDailyCalorieLimit === null ? "" : String(settings.defaultDailyCalorieLimit));
+        if (!cancelled) {
+          setLimit(settings.defaultDailyCalorieLimit === null ? "" : String(settings.defaultDailyCalorieLimit));
+          setBasketballTimeOfDay(settings.basketballTimeOfDay ?? "random");
+        }
       })
       .catch((error: unknown) => {
         if (!cancelled) setLoadError(error instanceof Error ? error.message : "Не удалось загрузить настройки");
@@ -62,8 +66,9 @@ export function SettingsPage({ user }: SettingsPageProps) {
 
     setSaving(true);
     try {
-      const settings = await saveSettings({ defaultDailyCalorieLimit: value });
+      const settings = await saveSettings({ defaultDailyCalorieLimit: value, basketballTimeOfDay });
       setLimit(settings.defaultDailyCalorieLimit === null ? "" : String(settings.defaultDailyCalorieLimit));
+      setBasketballTimeOfDay(settings.basketballTimeOfDay ?? basketballTimeOfDay);
       setSaved(true);
     } catch (error) {
       const requestFieldError = fieldErrorFrom(error);
@@ -110,6 +115,25 @@ export function SettingsPage({ user }: SettingsPageProps) {
               {fieldError && <span className="field-error" role="alert">{fieldError}</span>}
               <span className="form-hint">Целое число от 1 до 10000 ккал.</span>
             </div>
+            <fieldset className="settings-game-field">
+              <legend>Игра «Баскетбол»</legend>
+              <label htmlFor="basketball-time-of-day">Время суток</label>
+              <select
+                id="basketball-time-of-day"
+                value={basketballTimeOfDay}
+                onChange={(event) => {
+                  setBasketballTimeOfDay(event.target.value as BasketballTimeOfDay);
+                  setSaveError("");
+                  setSaved(false);
+                }}
+              >
+                <option value="random">Случайно</option>
+                <option value="day">День</option>
+                <option value="evening">Вечер</option>
+                <option value="night">Ночь</option>
+              </select>
+              <span className="form-hint">Выбранное окружение применяется при запуске следующего матча.</span>
+            </fieldset>
             <div className="form-actions">
               <button className="button primary" disabled={saving} type="submit">
                 {saving ? "Сохраняем…" : "Сохранить"}

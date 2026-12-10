@@ -1,0 +1,243 @@
+.basketball-header { margin-bottom: 24px; }
+.basketball-layout { display: grid; grid-template-columns: minmax(0, 620px) minmax(250px, 1fr); align-items: start; gap: 22px; }
+.basketball-game-card, .basketball-rules { min-width: 0; border: 1px solid #dce8e4; background: #fff; box-shadow: 0 10px 34px rgba(34, 67, 61, .06); }
+.basketball-game-card { padding: 18px; border-radius: 18px; }
+.basketball-rules { padding: 24px; border-radius: 22px; }
+
+/* The arcade treatment is deliberately scoped to the game card. */
+.basketball-scoreboard {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 12px;
+  padding: 8px;
+  border: 4px solid #6f285f;
+  border-radius: 12px;
+  background: #26152f;
+  box-shadow: inset 0 0 0 3px #b33e79, 0 4px 0 #28162f;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.basketball-scoreboard > div {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  padding: 9px 5px 8px;
+  overflow: hidden;
+  border: 3px solid #ff6b9f;
+  border-radius: 5px;
+  background: linear-gradient(#562052, #35163e);
+  box-shadow: inset 0 0 0 2px #24122f, 0 3px 0 #160b20;
+  text-align: center;
+}
+.basketball-scoreboard > div:nth-child(odd) { border-color: #47e5cf; }
+.basketball-scoreboard > div::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  background: #ffd75e;
+  box-shadow: -8px 0 #ffd75e;
+  opacity: .7;
+}
+.basketball-scoreboard span {
+  min-width: 0;
+  overflow: hidden;
+  color: #fff4d6;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .06em;
+  text-overflow: ellipsis;
+  text-shadow: 2px 2px 0 #180c24;
+  text-transform: uppercase;
+}
+.basketball-scoreboard strong {
+  color: #ffd648;
+  font-size: 23px;
+  line-height: 1;
+  text-shadow: 2px 2px 0 #9c3c39, 3px 3px 0 #180c24;
+}
+
+.basketball-court {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  min-height: 260px;
+  overflow: hidden;
+  border: 5px solid #451943;
+  border-radius: 10px;
+  background: #e85f62;
+  box-shadow: inset 0 0 0 3px #f39469, 0 5px 0 #28162f;
+  image-rendering: pixelated;
+  isolation: isolate;
+}
+.basketball-court::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(38,15,51,.07) 0 1px, transparent 1px 4px);
+  mix-blend-mode: overlay;
+}
+.court-scenery {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: #793b6e url("/game-assets/street-sunset-desktop.webp") center / cover no-repeat;
+}
+.basketball-court.scene-day .court-scenery { background-image: url("/game-assets/street-day-desktop.webp"); }
+.basketball-court.scene-night .court-scenery { background-image: url("/game-assets/street-night-desktop.webp"); }
+
+.court-lamps { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+.court-lamps::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 48% 0 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at 29% 92%, rgba(255, 221, 100, .36), rgba(255, 190, 62, .12) 28%, transparent 58%), radial-gradient(ellipse at 71% 92%, rgba(255, 221, 100, .36), rgba(255, 190, 62, .12) 28%, transparent 58%);
+  mix-blend-mode: screen;
+  transition: opacity .25s ease;
+}
+.court-lamp { position: absolute; bottom: 24%; height: 40%; aspect-ratio: 100 / 384; isolation: isolate; }
+.court-lamp-left { left: 0; }
+.court-lamp-right { right: 0; }
+.court-lamp img { position: relative; z-index: 2; display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 rgba(35, 18, 49, .3)); }
+.court-lamp-right img { transform: scaleX(-1); }
+.court-lamp-light {
+  position: absolute;
+  z-index: 3;
+  top: 13%;
+  left: 78%;
+  width: 9px;
+  height: 7px;
+  border-radius: 50%;
+  opacity: 0;
+  background: #fff3ae;
+  box-shadow: 0 0 7px 3px rgba(255, 222, 105, .52);
+  transform: translate(-50%, -50%);
+  mix-blend-mode: screen;
+  transition: opacity .25s ease;
+}
+.court-lamp-right .court-lamp-light { left: 22%; }
+.court-lamp-light::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: clamp(190px, 48vw, 330px);
+  height: clamp(190px, 54vw, 340px);
+  background: linear-gradient(135deg, rgba(255, 249, 183, .48), rgba(255, 216, 91, .2) 42%, rgba(255, 174, 45, .06) 76%, transparent);
+  clip-path: polygon(0 0, 100% 100%, 16% 100%);
+}
+.court-lamp-right .court-lamp-light::after { right: 50%; left: auto; background: linear-gradient(225deg, rgba(255, 249, 183, .48), rgba(255, 216, 91, .2) 42%, rgba(255, 174, 45, .06) 76%, transparent); clip-path: polygon(100% 0, 84% 100%, 0 100%); }
+.basketball-court.scene-night .court-lamps::after { opacity: 1; }
+.basketball-court.scene-night .court-lamp-light { opacity: 1; }
+.basketball-court.scene-night .court-lamp img { filter: saturate(1.15) drop-shadow(0 0 7px rgba(255, 229, 111, .72)) drop-shadow(2px 2px 0 rgba(20, 14, 54, .62)); }
+
+.basketball-hoop { position: absolute; z-index: 6; top: 5%; width: clamp(100px, 23%, 138px); aspect-ratio: 256 / 243; transform: translateX(-50%); transition: left .18s steps(3, end); }
+.basketball-hoop img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(4px 4px 0 rgba(48, 18, 45, .35)); }
+
+.basketball-aim { position: absolute; z-index: 7; top: 18%; width: 25px; height: 25px; border: 4px solid #ffe76d; border-radius: 50%; background: rgba(244, 82, 91, .2); box-shadow: 0 0 0 3px #51203e, 0 0 0 6px rgba(255, 231, 109, .22); transform: translateX(-50%); }
+.basketball-aim::before, .basketball-aim::after { content: ""; position: absolute; background: #ffe76d; box-shadow: 2px 2px 0 rgba(65, 24, 57, .72); }
+.basketball-aim::before { top: 7px; left: -11px; width: 39px; height: 3px; }
+.basketball-aim::after { top: -11px; left: 7px; width: 3px; height: 39px; }
+.basketball-aim.locked { border-color: #56ead1; box-shadow: 0 0 0 3px #51203e, 0 0 0 6px rgba(86, 234, 209, .24); }
+.basketball-aim.locked::before, .basketball-aim.locked::after { background: #56ead1; }
+
+.basketball-ball { position: absolute; z-index: 9; top: 52%; left: var(--shot-start-x, 56%); width: clamp(26px, 7%, 40px); aspect-ratio: 1; border: 3px solid #6f231d; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #ffc04d 0 13%, #f47b25 14% 52%, #b83b25 76%, #79211f 100%); box-shadow: inset -3px -3px 0 rgba(86,20,23,.32), 3px 4px 0 rgba(50,20,43,.35); transform: translateX(-50%); }
+.basketball-ball::before, .basketball-ball::after { content: ""; position: absolute; inset: 45% -3px auto; border-top: 3px solid #6f231d; transform: rotate(22deg); }
+.basketball-ball::after { transform: rotate(112deg); }
+@keyframes basketball-shot {
+  from { top: 52%; left: var(--shot-start-x, 56%); transform: translateX(-50%) rotate(0) scale(1); }
+  to { top: var(--shot-top); left: var(--shot-x); transform: translateX(-50%) rotate(540deg) scale(.8); }
+}
+.basketball-ball.is-flying { animation: basketball-shot .72s cubic-bezier(.16,.76,.35,1) forwards; }
+
+.basketball-player { position: absolute; z-index: 5; left: 50%; bottom: -3%; height: 48%; aspect-ratio: 166 / 384; filter: drop-shadow(4px 4px 0 rgba(49, 18, 46, .32)); transform: translateX(-50%); }
+.basketball-player img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+
+.power-meter { position: absolute; z-index: 10; right: 11px; bottom: 11px; width: clamp(130px, 32%, 180px); height: 30px; overflow: hidden; border: 4px solid #fff0dc; border-radius: 5px; background: repeating-linear-gradient(to right, #321932 0 12px, #4a2446 12px 15px); box-shadow: 3px 3px 0 #32152f, inset 0 0 0 2px #3a1836; }
+.power-meter > i { position: absolute; top: 3px; bottom: 3px; left: 3px; background: linear-gradient(to right, #3ad39f 0 58%, #ffe158 59% 78%, #f25c62 79% 100%); }
+.power-target { position: absolute; z-index: 2; top: 0; bottom: 0; left: 58%; width: 24%; border-inline: 3px solid #d8fff1; background: rgba(74, 232, 175, .24); box-shadow: 0 0 8px rgba(108,255,206,.65); }
+.basketball-pause { position: absolute; z-index: 20; inset: 0; display: grid; place-items: center; color: #fff5d8; background: rgba(40, 16, 47, .76); font: 900 28px ui-monospace, monospace; letter-spacing: .08em; text-shadow: 3px 3px 0 #b33e79; backdrop-filter: blur(2px); }
+
+.basketball-message { min-height: 42px; margin: 11px 0 10px; padding: 10px 12px; border: 3px solid #6f285f; border-radius: 6px; color: #fff1d2; background: #351638; box-shadow: inset 0 0 0 2px #b33e79; font: 900 13px/1.3 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .02em; text-align: center; text-transform: uppercase; }
+.basketball-message.success { color: #5af0c5; }
+.basketball-control { width: 100%; min-height: 58px; touch-action: manipulation; white-space: nowrap; font-size: 16px; user-select: none; -webkit-tap-highlight-color: transparent; }
+.button.primary.basketball-control { border: 3px solid #792539; border-radius: 7px; color: #fff5d8; background: linear-gradient(#ff9f31, #f06427); box-shadow: inset 0 0 0 3px rgba(255, 203, 87, .55), 0 5px 0 #792539; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-weight: 900; letter-spacing: .04em; text-shadow: 2px 2px 0 #8f2d34; text-transform: uppercase; }
+.button.primary.basketball-control:not(:disabled):active { box-shadow: inset 0 0 0 3px rgba(255, 203, 87, .55), 0 2px 0 #792539; transform: translateY(3px); }
+.basketball-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; }
+.basketball-actions > .button.secondary { padding-inline: 14px; white-space: nowrap; }
+.basketball-reset { min-height: 58px; }
+.game-debug-button { display: grid; width: 58px; min-width: 58px; min-height: 58px; padding: 0; place-items: center; }
+.basketball-key-hint { margin: 12px 0 0; color: #71837f; font-size: 11px; line-height: 1.5; text-align: center; }
+.basketball-key-hint kbd { padding: 2px 6px; border: 1px solid #cad8d4; border-bottom-width: 2px; border-radius: 5px; background: #f5f8f7; font: 700 10px ui-monospace, monospace; }
+
+.basketball-rules h2 { margin-bottom: 18px; font-size: 24px; }
+.basketball-rules ol { display: grid; gap: 12px; margin: 0; padding-left: 20px; color: #536965; font-size: 13px; line-height: 1.55; }
+.basketball-rules > p:last-child { margin: 20px 0 0; padding: 13px; border-radius: 11px; color: #315e57; background: #e6f3f0; font-size: 12px; font-weight: 700; line-height: 1.5; }
+
+@media (max-width: 900px) {
+  .basketball-layout { grid-template-columns: 1fr; }
+  .basketball-rules { order: 2; }
+}
+
+@media (min-width: 621px) and (max-width: 760px) {
+  .basketball-actions { grid-template-columns: 1fr 1fr; }
+  .basketball-control { grid-column: 1 / -1; }
+}
+
+@media (max-width: 620px) {
+  .basketball-header { margin-bottom: 18px; }
+  .basketball-game-card { padding: 10px; border-radius: 15px; }
+  .basketball-rules { padding: 16px; border-radius: 18px; }
+  .basketball-scoreboard { gap: 4px; margin-bottom: 8px; padding: 5px; border-width: 3px; border-radius: 9px; box-shadow: inset 0 0 0 2px #b33e79, 0 3px 0 #28162f; }
+  .basketball-scoreboard > div { gap: 2px; padding: 7px 2px 6px; border-width: 2px; box-shadow: inset 0 0 0 1px #24122f, 0 2px 0 #160b20; }
+  .basketball-scoreboard > div::after { display: none; }
+  .basketball-scoreboard span { font-size: 7px; letter-spacing: .02em; }
+  .basketball-scoreboard strong { font-size: 19px; text-shadow: 1px 1px 0 #9c3c39, 2px 2px 0 #180c24; }
+  .basketball-court { min-height: 0; aspect-ratio: 4 / 4.35; border-width: 4px; border-radius: 8px; box-shadow: inset 0 0 0 2px #f39469, 0 4px 0 #28162f; }
+  .court-scenery { background-image: url("/game-assets/street-sunset-mobile.webp"); }
+  .basketball-court.scene-day .court-scenery { background-image: url("/game-assets/street-day-mobile.webp"); }
+  .basketball-court.scene-night .court-scenery { background-image: url("/game-assets/street-night-mobile.webp"); }
+  .court-lamp { bottom: 39%; height: 27%; }
+  .court-lamp-left { left: 0; }
+  .court-lamp-right { right: 0; }
+  .court-lamp-light::after { width: 1000px; height: 1000px; }
+  .court-lamp-right .court-lamp-light::after {
+    right: auto;
+    left: 50%;
+    background: linear-gradient(135deg, rgba(255, 249, 183, .48), rgba(255, 216, 91, .2) 42%, rgba(255, 174, 45, .06) 76%, transparent);
+    clip-path: polygon(0 0, 100% 100%, 16% 100%);
+    transform: scaleX(-1);
+    transform-origin: top left;
+  }
+  .court-lamps::after { inset-block-start: 46%; }
+  .basketball-hoop { top: 5%; width: clamp(94px, 32%, 118px); }
+  .basketball-aim { top: 17%; transform: translateX(-50%) scale(.88); }
+  .basketball-player { bottom: -1%; height: 45%; }
+  .power-meter { right: 7px; bottom: 8px; width: 46%; height: 26px; border-width: 3px; }
+  .basketball-message { min-height: 40px; margin: 9px 0; padding: 9px 8px; font-size: 11px; }
+  .basketball-key-hint { display: none; }
+  .basketball-control { min-height: 62px; font-size: 15px; }
+  .basketball-actions { grid-template-columns: minmax(0, 1fr) auto; }
+  .basketball-control { grid-column: 1 / -1; }
+  .basketball-reset { min-height: 48px; }
+  .game-debug-button { width: 48px; min-width: 48px; min-height: 48px; }
+}
+
+@media (max-width: 380px) {
+  .basketball-scoreboard span { font-size: 6px; letter-spacing: 0; }
+  .basketball-scoreboard strong { font-size: 17px; }
+  .basketball-control { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .basketball-ball.is-flying { animation-duration: .15s; }
+  .basketball-hoop { transition: none; }
+}

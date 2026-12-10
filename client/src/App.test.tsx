@@ -163,11 +163,11 @@ describe("MyHealth SPA", () => {
   });
 
   it("показывает пустые настройки и сохраняет числовой лимит", async () => {
-    let savedBody: { defaultDailyCalorieLimit: number } | undefined;
+    let savedBody: { defaultDailyCalorieLimit: number; basketballTimeOfDay: string } | undefined;
     const fetchMock = vi.fn().mockImplementation(async (input: string, init?: RequestInit) => {
       if (input === "/api/me") return response({ data: user });
       if (input === "/api/settings" && init?.method === "PUT") {
-        savedBody = JSON.parse(String(init.body)) as { defaultDailyCalorieLimit: number };
+        savedBody = JSON.parse(String(init.body)) as { defaultDailyCalorieLimit: number; basketballTimeOfDay: string };
         return response({ data: savedBody });
       }
       if (input === "/api/settings") return response({ data: { defaultDailyCalorieLimit: null } });
@@ -183,12 +183,15 @@ describe("MyHealth SPA", () => {
     expect(screen.getByText(__APP_VERSION__)).toBeInTheDocument();
     expect(__APP_VERSION__).toMatch(/^\d{4}-\d{2}-\d{2}\+[0-9a-f]{7}$/);
     const limit = await screen.findByLabelText("Лимит ккал в день по умолчанию");
+    const timeOfDay = screen.getByLabelText("Время суток");
     expect(limit).toHaveValue("");
+    expect(timeOfDay).toHaveValue("random");
     fireEvent.change(limit, { target: { value: "около 2500 ккал" } });
+    fireEvent.change(timeOfDay, { target: { value: "night" } });
     expect(limit).toHaveValue("2500");
     fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
 
-    await waitFor(() => expect(savedBody).toEqual({ defaultDailyCalorieLimit: 2500 }));
+    await waitFor(() => expect(savedBody).toEqual({ defaultDailyCalorieLimit: 2500, basketballTimeOfDay: "night" }));
     expect(await screen.findByText("Настройки сохранены.")).toBeInTheDocument();
   });
 
@@ -206,11 +209,11 @@ describe("MyHealth SPA", () => {
   });
 
   it("подставляет рассчитанный лимит и сохраняет его только по кнопке настроек", async () => {
-    let savedBody: { defaultDailyCalorieLimit: number } | undefined;
+    let savedBody: { defaultDailyCalorieLimit: number; basketballTimeOfDay: string } | undefined;
     const fetchMock = vi.fn().mockImplementation(async (input: string, init?: RequestInit) => {
       if (input === "/api/me") return response({ data: user });
       if (input === "/api/settings" && init?.method === "PUT") {
-        savedBody = JSON.parse(String(init.body)) as { defaultDailyCalorieLimit: number };
+        savedBody = JSON.parse(String(init.body)) as { defaultDailyCalorieLimit: number; basketballTimeOfDay: string };
         return response({ data: savedBody });
       }
       if (input === "/api/settings") return response({ data: { defaultDailyCalorieLimit: null } });
@@ -233,7 +236,7 @@ describe("MyHealth SPA", () => {
     expect(screen.queryByRole("dialog", { name: "Калькулятор калорий" })).not.toBeInTheDocument();
     expect(savedBody).toBeUndefined();
     fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
-    await waitFor(() => expect(savedBody).toEqual({ defaultDailyCalorieLimit: 2201 }));
+    await waitFor(() => expect(savedBody).toEqual({ defaultDailyCalorieLimit: 2201, basketballTimeOfDay: "random" }));
   });
 
   it("показывает журнал, массовые проценты БЖУ и удаляет продукт после подтверждения", async () => {

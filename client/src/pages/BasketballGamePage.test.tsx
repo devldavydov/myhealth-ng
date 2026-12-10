@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BasketballGamePage, basketballFlightTop, calculateBasketballShot } from "./BasketballGamePage";
+import { BasketballGamePage, basketballFlightTop, basketballSceneForTimeOfDay, basketballSceneFromRandom, calculateBasketballShot } from "./BasketballGamePage";
 
 function response(body: unknown) {
   return { ok: true, json: async () => body };
@@ -25,9 +25,54 @@ describe("Баскетбольные броски", () => {
     expect(basketballFlightTop(82, false)).toBe(16.5);
     expect(basketballFlightTop(30, false)).toBeGreaterThan(16.5);
     expect(basketballFlightTop(100, false)).toBeLessThan(16.5);
+    expect(basketballSceneFromRandom(0)).toBe("sunset");
+    expect(basketballSceneFromRandom(0.34)).toBe("day");
+    expect(basketballSceneFromRandom(0.67)).toBe("night");
+    expect(basketballSceneForTimeOfDay("day", 0.99)).toBe("day");
+    expect(basketballSceneForTimeOfDay("evening", 0.99)).toBe("sunset");
+    expect(basketballSceneForTimeOfDay("night", 0)).toBe("night");
+    expect(basketballSceneForTimeOfDay("random", 0.99)).toBe("night");
   });
 
-  it("играет одной кнопкой и сохраняет результат после 30 секунд", async () => {
+  it("разворачивает игрока к кольцу и держит мяч у поднятой руки", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({ data: null })));
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    render(<BasketballGamePage />);
+
+    await screen.findByRole("button", { name: "Начать игру" });
+    expect(document.querySelector(".basketball-player")).toHaveClass("facing-right");
+    expect(document.querySelector(".basketball-player img")).toHaveAttribute("src", "/game-assets/player-23.webp");
+    fireEvent.click(screen.getByRole("button", { name: "Начать игру" }));
+
+    expect(document.querySelector(".basketball-player")).toHaveClass("facing-left");
+    expect(document.querySelector(".basketball-player img")).toHaveAttribute("src", "/game-assets/player-23-left.webp");
+    expect(document.querySelector<HTMLElement>(".basketball-ball")?.style.getPropertyValue("--shot-start-x")).toBe("44%");
+  });
+
+  it("случайно выбирает окружение при старте матча", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({ data: null })));
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    render(<BasketballGamePage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Начать игру" }));
+    expect(screen.getByLabelText("Игровая площадка")).toHaveClass("scene-night");
+    expect(document.querySelectorAll(".court-lamp")).toHaveLength(2);
+  });
+
+  it("использует выбранное в настройках время суток", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: string) => {
+      if (input === "/api/settings") return response({ data: { defaultDailyCalorieLimit: 2000, basketballTimeOfDay: "day" } });
+      return response({ data: null });
+    }));
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    render(<BasketballGamePage />);
+
+    await waitFor(() => expect(screen.getByLabelText("Игровая площадка")).toHaveClass("scene-day"));
+    fireEvent.click(screen.getByRole("button", { name: "Начать игру" }));
+    expect(screen.getByLabelText("Игровая площадка")).toHaveClass("scene-day");
+  });
+
+  it("играет одной кнопкой и сохраняет результат после 60 секунд", async () => {
     let savedScore: number | undefined;
     vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: string, init?: RequestInit) => {
       if (input === "/api/game-score/basketball" && init?.method === "PUT") {
@@ -72,7 +117,7 @@ describe("Баскетбольные броски", () => {
     expect(debugContents.match(/score credited/g)).toHaveLength(1);
     fireEvent.click(within(debugDialog).getByRole("button", { name: "Закрыть" }));
     await act(async () => {
-      vi.advanceTimersByTime(30_000);
+      vi.advanceTimersByTime(60_000);
       await Promise.resolve();
     });
     expect(savedScore).toBe(3);

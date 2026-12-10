@@ -392,16 +392,16 @@ func TestDeleteUsedFoodReturnsConflict(t *testing.T) {
 
 func TestSettingsRoutesUseCurrentUser(t *testing.T) {
 	limit := 2300
-	stub := &settingsUseCasesStub{item: &entity.UserSettings{DefaultDailyCalorieLimit: limit}}
+	stub := &settingsUseCasesStub{item: &entity.UserSettings{DefaultDailyCalorieLimit: limit, BasketballTimeOfDay: entity.BasketballTimeEvening}}
 	router := httpapi.NewRouter(&foodUseCasesStub{}, &weightUseCasesStub{}, &bundleUseCasesStub{}, stub, &journalUseCasesStub{}, &activeCaloriesUseCasesStub{}, httpapi.Options{})
 
 	loaded := request(router, http.MethodGet, "/api/settings", "")
-	if loaded.Code != http.StatusOK || stub.userID != "00000000-0000-4000-8000-000000000000" || !strings.Contains(loaded.Body.String(), `"defaultDailyCalorieLimit":2300`) {
+	if loaded.Code != http.StatusOK || stub.userID != "00000000-0000-4000-8000-000000000000" || !strings.Contains(loaded.Body.String(), `"defaultDailyCalorieLimit":2300`) || !strings.Contains(loaded.Body.String(), `"basketballTimeOfDay":"evening"`) {
 		t.Fatalf("get status=%d user=%q body=%s", loaded.Code, stub.userID, loaded.Body)
 	}
 
-	saved := request(router, http.MethodPut, "/api/settings", `{"defaultDailyCalorieLimit":2450}`)
-	if saved.Code != http.StatusOK || stub.saved.DefaultDailyCalorieLimit != 2450 {
+	saved := request(router, http.MethodPut, "/api/settings", `{"defaultDailyCalorieLimit":2450,"basketballTimeOfDay":"night"}`)
+	if saved.Code != http.StatusOK || stub.saved.DefaultDailyCalorieLimit != 2450 || stub.saved.BasketballTimeOfDay != entity.BasketballTimeNight {
 		t.Fatalf("save status=%d data=%+v body=%s", saved.Code, stub.saved, saved.Body)
 	}
 }
@@ -409,7 +409,7 @@ func TestSettingsRoutesUseCurrentUser(t *testing.T) {
 func TestSettingsEmptyAndValidation(t *testing.T) {
 	router := httpapi.NewRouter(&foodUseCasesStub{}, &weightUseCasesStub{}, &bundleUseCasesStub{}, &settingsUseCasesStub{}, &journalUseCasesStub{}, &activeCaloriesUseCasesStub{}, httpapi.Options{})
 	empty := request(router, http.MethodGet, "/api/settings", "")
-	if empty.Code != http.StatusOK || !strings.Contains(empty.Body.String(), `"defaultDailyCalorieLimit":null`) {
+	if empty.Code != http.StatusOK || !strings.Contains(empty.Body.String(), `"defaultDailyCalorieLimit":null`) || !strings.Contains(empty.Body.String(), `"basketballTimeOfDay":"random"`) {
 		t.Fatalf("empty status=%d body=%s", empty.Code, empty.Body)
 	}
 

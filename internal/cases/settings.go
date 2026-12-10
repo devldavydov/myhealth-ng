@@ -31,12 +31,20 @@ func (settings *Settings) Get(ctx context.Context, userID string) (*entity.UserS
 
 func (settings *Settings) Save(ctx context.Context, userID string, data entity.UserSettings) (entity.UserSettings, error) {
 	userID = strings.TrimSpace(userID)
+	if data.BasketballTimeOfDay == "" {
+		data.BasketballTimeOfDay = entity.BasketballTimeRandom
+	}
 	details := make(map[string][]string)
 	if userID == "" {
 		details["userId"] = []string{"Пользователь не определён"}
 	}
 	if data.DefaultDailyCalorieLimit < MinDailyCalorieLimit || data.DefaultDailyCalorieLimit > MaxDailyCalorieLimit {
 		details["defaultDailyCalorieLimit"] = []string{"Введите целое число от 1 до 10000"}
+	}
+	switch data.BasketballTimeOfDay {
+	case entity.BasketballTimeDay, entity.BasketballTimeEvening, entity.BasketballTimeNight, entity.BasketballTimeRandom:
+	default:
+		details["basketballTimeOfDay"] = []string{"Выберите день, вечер, ночь или случайный режим"}
 	}
 	if len(details) > 0 {
 		return entity.UserSettings{}, &entity.ValidationError{Fields: details}

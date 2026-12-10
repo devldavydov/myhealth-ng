@@ -42,8 +42,8 @@ func TestSettingsSaveValidatesAndPersistsLimits(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			repository := &settingsRepositoryStub{}
-			saved, err := NewSettings(repository).Save(context.Background(), "user-1", entity.UserSettings{DefaultDailyCalorieLimit: test.value})
-			if err != nil || saved.DefaultDailyCalorieLimit != test.value || repository.saved.DefaultDailyCalorieLimit != test.value {
+			saved, err := NewSettings(repository).Save(context.Background(), "user-1", entity.UserSettings{DefaultDailyCalorieLimit: test.value, BasketballTimeOfDay: entity.BasketballTimeEvening})
+			if err != nil || saved.DefaultDailyCalorieLimit != test.value || repository.saved.DefaultDailyCalorieLimit != test.value || saved.BasketballTimeOfDay != entity.BasketballTimeEvening {
 				t.Fatalf("saved=%+v repository=%+v err=%v", saved, repository.saved, err)
 			}
 		})
@@ -65,6 +65,12 @@ func TestSettingsSaveValidatesAndPersistsLimits(t *testing.T) {
 				t.Fatalf("expected validation error, got %v", err)
 			}
 		})
+	}
+
+	_, err := NewSettings(&settingsRepositoryStub{}).Save(context.Background(), "user-1", entity.UserSettings{DefaultDailyCalorieLimit: 2000, BasketballTimeOfDay: "dawn"})
+	var validationError *entity.ValidationError
+	if !errors.As(err, &validationError) || len(validationError.Fields["basketballTimeOfDay"]) == 0 {
+		t.Fatalf("expected basketball time validation error, got %v", err)
 	}
 }
 

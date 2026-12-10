@@ -45,22 +45,22 @@ func TestSettingsRepositoryWithPostgres(t *testing.T) {
 		t.Fatalf("missing=%+v err=%v", missing, err)
 	}
 
-	if _, err := repository.Save(ctx, userA, entity.UserSettings{DefaultDailyCalorieLimit: 2000}); err != nil {
+	if _, err := repository.Save(ctx, userA, entity.UserSettings{DefaultDailyCalorieLimit: 2000, BasketballTimeOfDay: entity.BasketballTimeDay}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := repository.Save(ctx, userB, entity.UserSettings{DefaultDailyCalorieLimit: 2600}); err != nil {
+	if _, err := repository.Save(ctx, userB, entity.UserSettings{DefaultDailyCalorieLimit: 2600, BasketballTimeOfDay: entity.BasketballTimeNight}); err != nil {
 		t.Fatal(err)
 	}
-	updated, err := repository.Save(ctx, userA, entity.UserSettings{DefaultDailyCalorieLimit: 2200})
-	if err != nil || updated.DefaultDailyCalorieLimit != 2200 {
+	updated, err := repository.Save(ctx, userA, entity.UserSettings{DefaultDailyCalorieLimit: 2200, BasketballTimeOfDay: entity.BasketballTimeEvening})
+	if err != nil || updated.DefaultDailyCalorieLimit != 2200 || updated.BasketballTimeOfDay != entity.BasketballTimeEvening {
 		t.Fatalf("updated=%+v err=%v", updated, err)
 	}
 	loadedA, err := repository.Get(ctx, userA)
-	if err != nil || loadedA == nil || loadedA.DefaultDailyCalorieLimit != 2200 {
+	if err != nil || loadedA == nil || loadedA.DefaultDailyCalorieLimit != 2200 || loadedA.BasketballTimeOfDay != entity.BasketballTimeEvening {
 		t.Fatalf("user A=%+v err=%v", loadedA, err)
 	}
 	loadedB, err := repository.Get(ctx, userB)
-	if err != nil || loadedB == nil || loadedB.DefaultDailyCalorieLimit != 2600 {
+	if err != nil || loadedB == nil || loadedB.DefaultDailyCalorieLimit != 2600 || loadedB.BasketballTimeOfDay != entity.BasketballTimeNight {
 		t.Fatalf("user B=%+v err=%v", loadedB, err)
 	}
 }

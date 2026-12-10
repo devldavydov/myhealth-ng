@@ -1,7 +1,7 @@
 import "./user-badge.css";
 import "./sport.css";
 import "./sport-tabs.css";
-import "./game.css";
+import "./game-retro.css";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Activity, Apple, BookOpenText, ChartNoAxesCombined, ChevronDown, Dumbbell, Gamepad2, PackageOpen, Scale, Settings } from "lucide-react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";

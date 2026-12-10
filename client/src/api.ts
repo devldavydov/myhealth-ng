@@ -85,12 +85,16 @@ export interface WeightEntry {
 export type WeightData = WeightEntry;
 export interface CurrentUser { guid: string; name: string; }
 
+export type BasketballTimeOfDay = "day" | "evening" | "night" | "random";
+
 export interface UserSettings {
   defaultDailyCalorieLimit: number | null;
+  basketballTimeOfDay: BasketballTimeOfDay;
 }
 
 export interface UserSettingsData {
   defaultDailyCalorieLimit: number;
+  basketballTimeOfDay: BasketballTimeOfDay;
 }
 
 export interface ActiveCalories {

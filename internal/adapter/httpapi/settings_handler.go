@@ -16,11 +16,13 @@ type settingsHandler struct {
 }
 
 type settingsRequest struct {
-	DefaultDailyCalorieLimit *int `json:"defaultDailyCalorieLimit"`
+	DefaultDailyCalorieLimit *int                        `json:"defaultDailyCalorieLimit"`
+	BasketballTimeOfDay      *entity.BasketballTimeOfDay `json:"basketballTimeOfDay"`
 }
 
 type settingsResponse struct {
-	DefaultDailyCalorieLimit *int `json:"defaultDailyCalorieLimit"`
+	DefaultDailyCalorieLimit *int                       `json:"defaultDailyCalorieLimit"`
+	BasketballTimeOfDay      entity.BasketballTimeOfDay `json:"basketballTimeOfDay"`
 }
 
 func newSettingsHandler(settings port.SettingsUseCases) *settingsHandler {
@@ -66,15 +68,23 @@ func decodeSettings(ctx *gin.Context) (entity.UserSettings, error) {
 			"defaultDailyCalorieLimit": {"Поле обязательно"},
 		}}
 	}
-	return entity.UserSettings{DefaultDailyCalorieLimit: *payload.DefaultDailyCalorieLimit}, nil
+	timeOfDay := entity.BasketballTimeRandom
+	if payload.BasketballTimeOfDay != nil {
+		timeOfDay = *payload.BasketballTimeOfDay
+	}
+	return entity.UserSettings{DefaultDailyCalorieLimit: *payload.DefaultDailyCalorieLimit, BasketballTimeOfDay: timeOfDay}, nil
 }
 
 func toSettingsResponse(settings *entity.UserSettings) settingsResponse {
 	if settings == nil {
-		return settingsResponse{}
+		return settingsResponse{BasketballTimeOfDay: entity.BasketballTimeRandom}
 	}
 	value := settings.DefaultDailyCalorieLimit
-	return settingsResponse{DefaultDailyCalorieLimit: &value}
+	timeOfDay := settings.BasketballTimeOfDay
+	if timeOfDay == "" {
+		timeOfDay = entity.BasketballTimeRandom
+	}
+	return settingsResponse{DefaultDailyCalorieLimit: &value, BasketballTimeOfDay: timeOfDay}
 }
 
 func respondSettingsError(ctx *gin.Context, err error) {
