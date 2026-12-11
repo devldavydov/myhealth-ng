@@ -9,6 +9,7 @@ function response(body: unknown) {
 
 afterEach(() => {
   cleanup();
+  window.localStorage.removeItem("myhealth:basketball-sound");
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -71,6 +72,22 @@ describe("Баскетбольные броски", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Начать игру" }));
     expect(screen.getByLabelText("Игровая площадка")).toHaveClass("scene-night");
     expect(document.querySelectorAll(".court-lamp")).toHaveLength(2);
+    expect(document.querySelector(".court-atmosphere")).toBeInTheDocument();
+    expect(document.querySelector(".court-scenery-foreground")).toBeInTheDocument();
+    expect(document.querySelectorAll(".court-stars i")).toHaveLength(8);
+    expect(document.querySelectorAll(".court-night-motes i")).toHaveLength(5);
+  });
+
+  it("сохраняет настройку звука на устройстве", async () => {
+    window.localStorage.setItem("myhealth:basketball-sound", "off");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({ data: null })));
+    render(<BasketballGamePage />);
+
+    const sound = await screen.findByRole("button", { name: "Включить звук игры" });
+    expect(sound).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(sound);
+    expect(screen.getByRole("button", { name: "Выключить звук игры" })).toHaveAttribute("aria-pressed", "true");
+    expect(window.localStorage.getItem("myhealth:basketball-sound")).toBe("on");
   });
 
   it("использует выбранное в настройках время суток", async () => {

@@ -3,12 +3,14 @@ import { deleteBasketballScore, getBasketballScore, getSettings, saveBasketballS
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { GameDebugButton } from "../components/GameDebugDialog";
 import { getGameDebugLog, type GameDebugDetails } from "../gameDebug";
+import { basketballSoundEnabled, playBasketballSound, setBasketballSoundEnabled } from "../basketballAudio";
 
 const GAME_DURATION_SECONDS = 60;
 const AIM_MIN = 12;
 const AIM_MAX = 88;
 const PERFECT_POWER = 70;
 const SHOT_FLIGHT_MS = 960;
+const RESULT_DISPLAY_MS = 600;
 const basketballDebugLog = getGameDebugLog("basketball");
 
 type GamePhase = "idle" | "aim" | "power" | "flight" | "result" | "finished";
@@ -137,6 +139,7 @@ export function BasketballGamePage() {
   const [loadingScore, setLoadingScore] = useState(true);
   const [savingScore, setSavingScore] = useState(false);
   const [isNewRecord, setIsNewRecord] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(basketballSoundEnabled);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState("");
@@ -231,6 +234,7 @@ export function BasketballGamePage() {
     debug("game finished", { score: scoreRef.current, shots, previousBestScore: bestScore, newRecord });
     setActive(false);
     setIsNewRecord(newRecord);
+    if (newRecord) playBasketballSound("record");
     changePhase("finished");
     setMessage(`Матч окончен: ${formatBasketballPoints(scoreRef.current)}`);
     setSavingScore(true);
@@ -304,6 +308,10 @@ export function BasketballGamePage() {
       debug("score credited", { shotID: shot.id, points: shot.points, from: scoreRef.current, to: nextScore });
       scoreRef.current = nextScore;
       setScore(nextScore);
+      playBasketballSound(shot.outcome === "made" ? "made"
+        : shot.outcome === "rim" ? "rim"
+          : shot.outcome === "backboard" ? "backboard"
+            : "ground");
       const resultMessage = shot.made ? `Попадание! +${shot.points}`
         : shot.outcome === "rim" ? "От дужки — мимо!"
           : shot.outcome === "backboard" ? "От щита — мимо!"
@@ -329,7 +337,7 @@ export function BasketballGamePage() {
       setHoop(randomHoopPosition());
       setMessage("Поймай кольцо прицелом");
       changePhase("aim");
-    }, 400);
+    }, RESULT_DISPLAY_MS);
     return () => {
       window.clearTimeout(reset);
       debug("result delay cleaned", { shotID: shot?.id ?? null });
@@ -342,6 +350,7 @@ export function BasketballGamePage() {
       return;
     }
     const nextScene = basketballSceneForTimeOfDay(timeOfDaySetting, Math.random());
+    playBasketballSound("start");
     debug("game started", { scene: nextScene, basketballTimeOfDay: timeOfDaySetting });
     scoreRef.current = 0;
     activeShotIDRef.current = 0;
@@ -396,6 +405,7 @@ export function BasketballGamePage() {
       });
       setShots((current) => current + 1);
       setShot(createFlyingShot(shotID, aim, power, hoop, currentShotStartX, result));
+      playBasketballSound("throw");
       setMessage("Мяч летит…");
       changePhase("flight");
     }
@@ -423,6 +433,13 @@ export function BasketballGamePage() {
     } finally {
       setResetting(false);
     }
+  }
+
+  function toggleSound() {
+    const enabled = !soundEnabled;
+    setSoundEnabled(enabled);
+    setBasketballSoundEnabled(enabled);
+    if (enabled) playBasketballSound("start");
   }
 
   useEffect(() => {
@@ -457,6 +474,11 @@ export function BasketballGamePage() {
       "--shot-apex-top": `${shot.apexTop}%`
     } : {})
   } as CSSProperties);
+  const feedbackStyle = ({
+    "--feedback-x": `${shot && (shot.outcome === "short" || shot.outcome === "wide") ? shot.exitX : shot?.targetX ?? 50}%`
+  } as CSSProperties);
+  const reactionClass = phase === "result" && shot ? (shot.made ? "react-made" : "react-miss") : "";
+  const impactClass = phase === "result" && shot ? `court-impact-${shot.outcome}` : "";
 
   return (
     <div className="page basketball-page">
@@ -473,21 +495,34 @@ export function BasketballGamePage() {
             <div><span>Рекорд</span><strong>{loadingScore ? "…" : bestScore}</strong></div>
           </div>
 
-          <div className={`basketball-court scene-${scene}`} aria-label="Игровая площадка">
+          <div className={`basketball-court scene-${scene} ${impactClass}`} aria-label="Игровая площадка">
             <div className="court-scenery" aria-hidden="true" />
+            <div className="court-atmosphere" aria-hidden="true">
+              <i className="court-cloud court-cloud-one" />
+              <i className="court-cloud court-cloud-two" />
+              <span className="court-birds"><i/><i/><i/></span>
+              <span className="court-stars"><i/><i/><i/><i/><i/><i/><i/><i/></span>
+              <span className="court-night-motes"><i/><i/><i/><i/><i/></span>
+            </div>
+            <div className="court-scenery-foreground" aria-hidden="true" />
             <div className="court-lamps" aria-hidden="true">
               <i className="court-beam court-beam-left" />
               <i className="court-beam court-beam-right" />
               <span className="court-lamp court-lamp-left"><img alt="" src="/game-assets/court-lamp-inward.webp" /><i className="court-lamp-light" /></span>
               <span className="court-lamp court-lamp-right"><img alt="" src="/game-assets/court-lamp-inward.webp" /><i className="court-lamp-light" /></span>
             </div>
-            <div className="basketball-hoop" style={hoopStyle} aria-hidden="true"><img alt="" src="/game-assets/hoop.webp" /></div>
+            <div className={`basketball-hoop ${phase === "result" && shot?.made ? "net-swish" : ""}`} style={hoopStyle} aria-hidden="true"><img alt="" src="/game-assets/hoop.webp" /><i className="basketball-net" /></div>
             {(phase === "aim" || phase === "power") && <span className={`basketball-aim ${phase === "power" ? "locked" : ""}`} style={aimStyle} aria-hidden="true" />}
+            <div className={`basketball-ball-shadow ${phase === "flight" || phase === "result" ? "is-flying" : ""}`} style={ballStyle} aria-hidden="true" />
             <div className={`basketball-ball ${phase === "flight" || phase === "result" ? "is-flying" : ""} ${shot ? `shot-${shot.outcome}` : ""}`} style={ballStyle} aria-hidden="true" />
-            <div className={`basketball-player facing-${playerFacesLeft ? "left" : "right"}`} aria-hidden="true"><img alt="" src={playerFacesLeft ? "/game-assets/player-23-left.webp" : "/game-assets/player-23.webp"} /></div>
+            <div className={`basketball-player facing-${playerFacesLeft ? "left" : "right"} ${reactionClass}`} aria-hidden="true"><img alt="" src={playerFacesLeft ? "/game-assets/player-23-left.webp" : "/game-assets/player-23.webp"} /></div>
             <div className="power-meter" role="meter" aria-label="Сила броска" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(power)}>
               <span className="power-target"/><i style={{ width: `${power}%` }}/>
             </div>
+            {phase === "result" && shot && <div className={`basketball-shot-feedback feedback-${shot.outcome}`} style={feedbackStyle} aria-hidden="true">
+              {shot.made && <strong>+{shot.points}</strong>}
+              <i/><i/><i/><i/><i/><i/>
+            </div>}
             {phase === "finished" && isNewRecord && <div className="basketball-record-banner" role="status"><span>Новый рекорд!</span></div>}
             {paused && <div className="basketball-pause">Пауза</div>}
           </div>
@@ -528,6 +563,7 @@ export function BasketballGamePage() {
               {savingScore ? "Сохраняем результат…" : controlLabel}
             </button>
             <button className="button secondary basketball-reset" disabled={active || resetting || bestScore === 0} onClick={() => setResetOpen(true)} type="button">Сбросить рекорд</button>
+            <button className={`button secondary basketball-sound ${soundEnabled ? "is-on" : "is-off"}`} aria-label={soundEnabled ? "Выключить звук игры" : "Включить звук игры"} aria-pressed={soundEnabled} onClick={toggleSound} title={soundEnabled ? "Звук включён" : "Звук выключен"} type="button"><span aria-hidden="true">♪</span></button>
             <GameDebugButton gameTitle="Баскетбольные броски" log={basketballDebugLog} />
           </div>
           <p className="basketball-key-hint">На компьютере можно нажимать <kbd>Пробел</kbd>. На телефоне используйте большую кнопку.</p>
