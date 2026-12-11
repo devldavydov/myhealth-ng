@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BasketballGamePage, basketballFlightTop, basketballSceneForTimeOfDay, basketballSceneFromRandom, calculateBasketballShot } from "./BasketballGamePage";
+import { BasketballGamePage, basketballFlightTop, basketballSceneForTimeOfDay, basketballSceneFromRandom, basketballShotOutcome, calculateBasketballShot } from "./BasketballGamePage";
 
 function response(body: unknown) {
   return { ok: true, json: async () => body };
@@ -25,6 +25,11 @@ describe("Баскетбольные броски", () => {
     expect(basketballFlightTop(82, false)).toBe(16.5);
     expect(basketballFlightTop(30, false)).toBeGreaterThan(16.5);
     expect(basketballFlightTop(100, false)).toBeLessThan(16.5);
+    expect(basketballShotOutcome(50, 70, 50, true)).toBe("made");
+    expect(basketballShotOutcome(59, 70, 50, false)).toBe("rim");
+    expect(basketballShotOutcome(57, 90, 50, false)).toBe("backboard");
+    expect(basketballShotOutcome(50, 40, 50, false)).toBe("short");
+    expect(basketballShotOutcome(75, 70, 50, false)).toBe("wide");
     expect(basketballSceneFromRandom(0)).toBe("sunset");
     expect(basketballSceneFromRandom(0.34)).toBe("day");
     expect(basketballSceneFromRandom(0.67)).toBe("night");
@@ -104,7 +109,7 @@ describe("Баскетбольные броски", () => {
     expect(document.querySelector(".basketball-message")).toHaveTextContent("Мяч летит…");
     expect(screen.getByText("Броски").nextElementSibling).toHaveTextContent("1");
     expect(screen.getByText("Очки").nextElementSibling).toHaveTextContent("0");
-    await act(async () => { vi.advanceTimersByTime(719); });
+    await act(async () => { vi.advanceTimersByTime(959); });
     expect(screen.getByText("Очки").nextElementSibling).toHaveTextContent("0");
     await act(async () => { vi.advanceTimersByTime(1); });
     expect(screen.getByText("Попадание! +3")).toBeInTheDocument();

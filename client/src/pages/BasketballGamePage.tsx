@@ -8,11 +8,12 @@ const GAME_DURATION_SECONDS = 60;
 const AIM_MIN = 12;
 const AIM_MAX = 88;
 const PERFECT_POWER = 70;
-const SHOT_FLIGHT_MS = 720;
+const SHOT_FLIGHT_MS = 960;
 const basketballDebugLog = getGameDebugLog("basketball");
 
 type GamePhase = "idle" | "aim" | "power" | "flight" | "result" | "finished";
 type BasketballScene = "sunset" | "day" | "night";
+export type BasketballShotOutcome = "made" | "rim" | "backboard" | "short" | "wide";
 
 const BASKETBALL_SCENES: readonly BasketballScene[] = ["sunset", "day", "night"];
 
@@ -23,8 +24,12 @@ interface ShotResult {
 
 interface FlyingShot extends ShotResult {
   id: number;
-  x: number;
-  top: number;
+  outcome: BasketballShotOutcome;
+  targetX: number;
+  apexX: number;
+  reboundX: number;
+  exitX: number;
+  apexTop: number;
 }
 
 export function calculateBasketballShot(aim: number, power: number, hoop: number): ShotResult {
@@ -38,6 +43,54 @@ export function calculateBasketballShot(aim: number, power: number, hoop: number
 export function basketballFlightTop(power: number, made: boolean) {
   if (made || Math.abs(power - PERFECT_POWER) <= 12) return 16.5;
   return Math.min(58, Math.max(4, 69 - power * 0.75));
+}
+
+export function basketballShotOutcome(aim: number, power: number, hoop: number, made: boolean): BasketballShotOutcome {
+  if (made) return "made";
+  const aimError = Math.abs(aim - hoop);
+  if (power < 58) return "short";
+  if (aimError <= 12 && power > 82) return "backboard";
+  if (aimError <= 13 && power <= 90) return "rim";
+  return "wide";
+}
+
+function clampCourtX(value: number) {
+  return Math.min(96, Math.max(4, value));
+}
+
+function createFlyingShot(id: number, aim: number, power: number, hoop: number, startX: number, result: ShotResult): FlyingShot {
+  const outcome = basketballShotOutcome(aim, power, hoop, result.made);
+  const towardHoop = Math.sign(hoop - startX) || 1;
+  const missDirection = Math.sign(aim - hoop) || towardHoop;
+  let targetX = aim;
+  let exitX = aim + missDirection * 10;
+
+  if (outcome === "made") {
+    targetX = hoop;
+    exitX = hoop + towardHoop * 1.5;
+  } else if (outcome === "rim") {
+    targetX = hoop + missDirection * 1.8;
+    exitX = targetX + missDirection * 14;
+  } else if (outcome === "backboard") {
+    targetX = hoop + missDirection * 4;
+    exitX = hoop - missDirection * 13;
+  } else if (outcome === "short") {
+    targetX = startX + (hoop - startX) * Math.max(.42, power / 92);
+    exitX = targetX + towardHoop * 4;
+  }
+
+  targetX = clampCourtX(targetX);
+  exitX = clampCourtX(exitX);
+  return {
+    ...result,
+    id,
+    outcome,
+    targetX,
+    apexX: clampCourtX(startX + (targetX - startX) * .58),
+    reboundX: clampCourtX(targetX + (exitX - targetX) * .5),
+    exitX,
+    apexTop: basketballFlightTop(power, result.made)
+  };
 }
 
 export function basketballSceneFromRandom(value: number): BasketballScene {
@@ -238,7 +291,12 @@ export function BasketballGamePage() {
       debug("score credited", { shotID: shot.id, points: shot.points, from: scoreRef.current, to: nextScore });
       scoreRef.current = nextScore;
       setScore(nextScore);
-      setMessage(shot.made ? `Попадание! +${shot.points}` : "Мимо!");
+      const resultMessage = shot.made ? `Попадание! +${shot.points}`
+        : shot.outcome === "rim" ? "От дужки — мимо!"
+          : shot.outcome === "backboard" ? "От щита — мимо!"
+            : shot.outcome === "short" ? "Недолёт!"
+              : "Мимо кольца!";
+      setMessage(resultMessage);
       changePhase("result");
     }, SHOT_FLIGHT_MS);
     return () => {
@@ -309,6 +367,7 @@ export function BasketballGamePage() {
     }
     if (currentPhase === "power") {
       const result = calculateBasketballShot(aim, power, hoop);
+      const currentShotStartX = hoop < 50 ? 44 : 56;
       const shotID = nextShotIDRef.current++;
       activeShotIDRef.current = shotID;
       debug("shot created", {
@@ -318,10 +377,11 @@ export function BasketballGamePage() {
         power: Number(power.toFixed(1)),
         hoop: Number(hoop.toFixed(1)),
         made: result.made,
-        points: result.points
+        points: result.points,
+        outcome: basketballShotOutcome(aim, power, hoop, result.made)
       });
       setShots((current) => current + 1);
-      setShot({ ...result, id: shotID, x: aim, top: basketballFlightTop(power, result.made) });
+      setShot(createFlyingShot(shotID, aim, power, hoop, currentShotStartX, result));
       setMessage("Мяч летит…");
       changePhase("flight");
     }
@@ -374,7 +434,13 @@ export function BasketballGamePage() {
   const shotStartX = playerFacesLeft ? 44 : 56;
   const ballStyle = ({
     "--shot-start-x": `${shotStartX}%`,
-    ...(shot ? { "--shot-x": `${shot.x}%`, "--shot-top": `${shot.top}%` } : {})
+    ...(shot ? {
+      "--shot-target-x": `${shot.targetX}%`,
+      "--shot-apex-x": `${shot.apexX}%`,
+      "--shot-rebound-x": `${shot.reboundX}%`,
+      "--shot-exit-x": `${shot.exitX}%`,
+      "--shot-apex-top": `${shot.apexTop}%`
+    } : {})
   } as CSSProperties);
 
   return (
@@ -402,7 +468,7 @@ export function BasketballGamePage() {
             </div>
             <div className="basketball-hoop" style={hoopStyle} aria-hidden="true"><img alt="" src="/game-assets/hoop.webp" /></div>
             {(phase === "aim" || phase === "power") && <span className={`basketball-aim ${phase === "power" ? "locked" : ""}`} style={aimStyle} aria-hidden="true" />}
-            <div className={`basketball-ball ${phase === "flight" || phase === "result" ? "is-flying" : ""} ${shot?.made ? "is-made" : ""}`} style={ballStyle} aria-hidden="true" />
+            <div className={`basketball-ball ${phase === "flight" || phase === "result" ? "is-flying" : ""} ${shot ? `shot-${shot.outcome}` : ""}`} style={ballStyle} aria-hidden="true" />
             <div className={`basketball-player facing-${playerFacesLeft ? "left" : "right"}`} aria-hidden="true"><img alt="" src={playerFacesLeft ? "/game-assets/player-23-left.webp" : "/game-assets/player-23.webp"} /></div>
             <div className="power-meter" role="meter" aria-label="Сила броска" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(power)}>
               <span className="power-target"/><i style={{ width: `${power}%` }}/>

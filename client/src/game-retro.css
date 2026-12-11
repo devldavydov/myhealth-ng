@@ -162,11 +162,46 @@
 .basketball-ball { position: absolute; z-index: 9; top: 52%; left: var(--shot-start-x, 56%); width: clamp(26px, 7%, 40px); aspect-ratio: 1; border: 3px solid #6f231d; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #ffc04d 0 13%, #f47b25 14% 52%, #b83b25 76%, #79211f 100%); box-shadow: inset -3px -3px 0 rgba(86,20,23,.32), 3px 4px 0 rgba(50,20,43,.35); transform: translateX(-50%); }
 .basketball-ball::before, .basketball-ball::after { content: ""; position: absolute; inset: 45% -3px auto; border-top: 3px solid #6f231d; transform: rotate(22deg); }
 .basketball-ball::after { transform: rotate(112deg); }
-@keyframes basketball-shot {
-  from { top: 52%; left: var(--shot-start-x, 56%); transform: translateX(-50%) rotate(0) scale(1); }
-  to { top: var(--shot-top); left: var(--shot-x); transform: translateX(-50%) rotate(540deg) scale(.8); }
+@keyframes basketball-shot-made {
+  0% { z-index: 9; top: 52%; left: var(--shot-start-x); transform: translateX(-50%) rotate(0) scale(1); }
+  45% { z-index: 9; top: 6%; left: var(--shot-apex-x); transform: translateX(-50%) rotate(300deg) scale(.84); }
+  66% { z-index: 9; top: 16.5%; left: var(--shot-target-x); transform: translateX(-50%) rotate(500deg) scale(.78); }
+  67% { z-index: 5; top: 17%; left: var(--shot-target-x); transform: translateX(-50%) rotate(510deg) scale(.76); }
+  82% { z-index: 5; top: 28%; left: var(--shot-target-x); transform: translateX(-50%) rotate(620deg) scale(.7); }
+  100% { z-index: 5; top: 48%; left: var(--shot-exit-x); transform: translateX(-50%) rotate(760deg) scale(.68); }
 }
-.basketball-ball.is-flying { animation: basketball-shot .72s cubic-bezier(.16,.76,.35,1) forwards; }
+@keyframes basketball-shot-rim {
+  0% { top: 52%; left: var(--shot-start-x); transform: translateX(-50%) rotate(0) scale(1); }
+  46% { top: 6%; left: var(--shot-apex-x); transform: translateX(-50%) rotate(310deg) scale(.84); }
+  65% { top: 16.5%; left: var(--shot-target-x); transform: translateX(-50%) rotate(480deg) scale(.78); }
+  68% { top: 15.5%; left: var(--shot-target-x); transform: translateX(-50%) rotate(520deg) scale(.86,.7); }
+  78% { top: 10%; left: var(--shot-rebound-x); transform: translateX(-50%) rotate(650deg) scale(.75); }
+  100% { top: 55%; left: var(--shot-exit-x); transform: translateX(-50%) rotate(920deg) scale(.74); }
+}
+@keyframes basketball-shot-backboard {
+  0% { top: 52%; left: var(--shot-start-x); transform: translateX(-50%) rotate(0) scale(1); }
+  43% { top: 3%; left: var(--shot-apex-x); transform: translateX(-50%) rotate(300deg) scale(.84); }
+  60% { top: 8%; left: var(--shot-target-x); transform: translateX(-50%) rotate(460deg) scale(.78); }
+  63% { top: 8.5%; left: var(--shot-target-x); transform: translateX(-50%) rotate(490deg) scale(.7,.9); }
+  76% { top: 15%; left: var(--shot-rebound-x); transform: translateX(-50%) rotate(620deg) scale(.76); }
+  100% { top: 56%; left: var(--shot-exit-x); transform: translateX(-50%) rotate(900deg) scale(.72); }
+}
+@keyframes basketball-shot-short {
+  0% { top: 52%; left: var(--shot-start-x); transform: translateX(-50%) rotate(0) scale(1); }
+  52% { top: var(--shot-apex-top); left: var(--shot-apex-x); transform: translateX(-50%) rotate(300deg) scale(.88); }
+  100% { top: 72%; left: var(--shot-exit-x); transform: translateX(-50%) rotate(700deg) scale(.82); }
+}
+@keyframes basketball-shot-wide {
+  0% { top: 52%; left: var(--shot-start-x); transform: translateX(-50%) rotate(0) scale(1); }
+  48% { top: var(--shot-apex-top); left: var(--shot-apex-x); transform: translateX(-50%) rotate(320deg) scale(.84); }
+  72% { top: 17%; left: var(--shot-target-x); transform: translateX(-50%) rotate(520deg) scale(.78); }
+  100% { top: 60%; left: var(--shot-exit-x); transform: translateX(-50%) rotate(820deg) scale(.72); }
+}
+.basketball-ball.is-flying.shot-made { animation: basketball-shot-made .96s linear forwards; }
+.basketball-ball.is-flying.shot-rim { animation: basketball-shot-rim .96s linear forwards; }
+.basketball-ball.is-flying.shot-backboard { animation: basketball-shot-backboard .96s linear forwards; }
+.basketball-ball.is-flying.shot-short { animation: basketball-shot-short .96s cubic-bezier(.3,.15,.65,1) forwards; }
+.basketball-ball.is-flying.shot-wide { animation: basketball-shot-wide .96s cubic-bezier(.22,.55,.5,1) forwards; }
 
 .basketball-player { position: absolute; z-index: 5; left: 50%; bottom: -3%; height: 48%; aspect-ratio: 166 / 384; filter: drop-shadow(4px 4px 0 rgba(49, 18, 46, .32)); transform: translateX(-50%); }
 .basketball-player img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
