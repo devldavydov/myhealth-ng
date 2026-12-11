@@ -209,6 +209,17 @@
 .power-meter { position: absolute; z-index: 10; right: 11px; bottom: 11px; width: clamp(130px, 32%, 180px); height: 30px; overflow: hidden; border: 4px solid #fff0dc; border-radius: 5px; background: repeating-linear-gradient(to right, #321932 0 12px, #4a2446 12px 15px); box-shadow: 3px 3px 0 #32152f, inset 0 0 0 2px #3a1836; }
 .power-meter > i { position: absolute; top: 3px; bottom: 3px; left: 3px; background: linear-gradient(to right, #3ad39f 0 58%, #ffe158 59% 78%, #f25c62 79% 100%); }
 .power-target { position: absolute; z-index: 2; top: 0; bottom: 0; left: 58%; width: 24%; border-inline: 3px solid #d8fff1; background: rgba(74, 232, 175, .24); box-shadow: 0 0 8px rgba(108,255,206,.65); }
+.basketball-record-banner { position: absolute; z-index: 30; inset: 0; display: grid; padding: 18px; place-items: center; pointer-events: none; text-align: center; }
+.basketball-record-banner span { color: #ffe66b; font: 1000 clamp(26px, 7vw, 48px)/1 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .04em; text-transform: uppercase; -webkit-text-stroke: 2px #6f285f; text-shadow: 3px 3px 0 #f05a61, 6px 6px 0 #351638, 0 0 18px rgba(255, 230, 107, .72); animation: basketball-record-pop .7s steps(5, end) both, basketball-record-glow 1.1s .7s steps(2, end) infinite alternate; }
+@keyframes basketball-record-pop {
+  0% { opacity: 0; transform: scale(.45) rotate(-4deg); }
+  70% { opacity: 1; transform: scale(1.12) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+@keyframes basketball-record-glow {
+  from { filter: brightness(1); transform: scale(1); }
+  to { filter: brightness(1.22); transform: scale(1.035); }
+}
 .basketball-pause { position: absolute; z-index: 20; inset: 0; display: grid; place-items: center; color: #fff5d8; background: rgba(40, 16, 47, .76); font: 900 28px ui-monospace, monospace; letter-spacing: .08em; text-shadow: 3px 3px 0 #b33e79; backdrop-filter: blur(2px); }
 
 .basketball-message { min-height: 42px; margin: 11px 0 10px; padding: 10px 12px; border: 3px solid #6f285f; border-radius: 6px; color: #fff1d2; background: #351638; box-shadow: inset 0 0 0 2px #b33e79; font: 900 13px/1.3 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .02em; text-align: center; text-transform: uppercase; }
@@ -261,6 +272,7 @@
   .basketball-aim { top: 17%; transform: translateX(-50%) scale(.88); }
   .basketball-player { bottom: -1%; height: 45%; }
   .power-meter { right: 7px; bottom: 8px; width: 46%; height: 26px; border-width: 3px; }
+  .basketball-record-banner span { font-size: clamp(24px, 10vw, 38px); -webkit-text-stroke-width: 1.5px; text-shadow: 2px 2px 0 #f05a61, 4px 4px 0 #351638, 0 0 14px rgba(255, 230, 107, .72); }
   .basketball-message { min-height: 40px; margin: 9px 0; padding: 9px 8px; font-size: 11px; }
   .basketball-key-hint { display: none; }
   .basketball-control { min-height: 62px; font-size: 15px; }

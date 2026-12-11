@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BasketballGamePage, basketballFlightTop, basketballSceneForTimeOfDay, basketballSceneFromRandom, basketballShotOutcome, calculateBasketballShot } from "./BasketballGamePage";
+import { BasketballGamePage, basketballFlightTop, basketballSceneForTimeOfDay, basketballSceneFromRandom, basketballShotOutcome, calculateBasketballShot, formatBasketballPoints } from "./BasketballGamePage";
 
 function response(body: unknown) {
   return { ok: true, json: async () => body };
@@ -30,6 +30,15 @@ describe("Баскетбольные броски", () => {
     expect(basketballShotOutcome(57, 90, 50, false)).toBe("backboard");
     expect(basketballShotOutcome(50, 40, 50, false)).toBe("short");
     expect(basketballShotOutcome(75, 70, 50, false)).toBe("wide");
+    expect(formatBasketballPoints(0)).toBe("0 очков");
+    expect(formatBasketballPoints(1)).toBe("1 очко");
+    expect(formatBasketballPoints(2)).toBe("2 очка");
+    expect(formatBasketballPoints(4)).toBe("4 очка");
+    expect(formatBasketballPoints(5)).toBe("5 очков");
+    expect(formatBasketballPoints(11)).toBe("11 очков");
+    expect(formatBasketballPoints(14)).toBe("14 очков");
+    expect(formatBasketballPoints(21)).toBe("21 очко");
+    expect(formatBasketballPoints(42)).toBe("42 очка");
     expect(basketballSceneFromRandom(0)).toBe("sunset");
     expect(basketballSceneFromRandom(0.34)).toBe("day");
     expect(basketballSceneFromRandom(0.67)).toBe("night");
@@ -82,14 +91,14 @@ describe("Баскетбольные броски", () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: string, init?: RequestInit) => {
       if (input === "/api/game-score/basketball" && init?.method === "PUT") {
         savedScore = (JSON.parse(String(init.body)) as { score: number }).score;
-        return response({ data: { game: "basketball", bestScore: Math.max(14, savedScore), updatedAt: "2026-12-09T12:00:00Z" } });
+        return response({ data: { game: "basketball", bestScore: savedScore, updatedAt: "2026-12-09T12:00:00Z" } });
       }
-      return response({ data: { game: "basketball", bestScore: 14, updatedAt: "2026-12-09T12:00:00Z" } });
+      return response({ data: { game: "basketball", bestScore: 0, updatedAt: "2026-12-09T12:00:00Z" } });
     }));
     vi.spyOn(Math, "random").mockReturnValue(0.5);
     render(<StrictMode><BasketballGamePage /></StrictMode>);
 
-    expect(await screen.findByText("14")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("Рекорд").nextElementSibling).toHaveTextContent("0"));
     vi.useFakeTimers();
     fireEvent.click(screen.getByRole("button", { name: "Начать игру" }));
     const control = screen.getByRole("button", { name: "Зафиксировать направление" });
@@ -127,6 +136,8 @@ describe("Баскетбольные броски", () => {
     });
     expect(savedScore).toBe(3);
     expect(screen.getByRole("button", { name: "Играть ещё" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Новый рекорд!");
+    expect(document.querySelector(".basketball-message")).toHaveTextContent("Матч окончен: 3 очка");
   });
 
   it("сбрасывает сохранённый рекорд после подтверждения", async () => {

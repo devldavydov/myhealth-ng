@@ -45,6 +45,16 @@ export function basketballFlightTop(power: number, made: boolean) {
   return Math.min(58, Math.max(4, 69 - power * 0.75));
 }
 
+export function formatBasketballPoints(points: number) {
+  const lastTwoDigits = Math.abs(points) % 100;
+  const lastDigit = lastTwoDigits % 10;
+  const word = lastTwoDigits >= 11 && lastTwoDigits <= 14 ? "очков"
+    : lastDigit === 1 ? "очко"
+      : lastDigit >= 2 && lastDigit <= 4 ? "очка"
+        : "очков";
+  return `${points} ${word}`;
+}
+
 export function basketballShotOutcome(aim: number, power: number, hoop: number, made: boolean): BasketballShotOutcome {
   if (made) return "made";
   const aimError = Math.abs(aim - hoop);
@@ -126,6 +136,7 @@ export function BasketballGamePage() {
   const [message, setMessage] = useState("Нажмите «Начать игру»");
   const [loadingScore, setLoadingScore] = useState(true);
   const [savingScore, setSavingScore] = useState(false);
+  const [isNewRecord, setIsNewRecord] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState("");
@@ -216,10 +227,12 @@ export function BasketballGamePage() {
 
   useEffect(() => {
     if (!active || timeLeft > 0 || phase === "flight") return;
-    debug("game finished", { score: scoreRef.current, shots });
+    const newRecord = scoreRef.current > bestScore;
+    debug("game finished", { score: scoreRef.current, shots, previousBestScore: bestScore, newRecord });
     setActive(false);
+    setIsNewRecord(newRecord);
     changePhase("finished");
-    setMessage(`Матч окончен: ${scoreRef.current} очков`);
+    setMessage(`Матч окончен: ${formatBasketballPoints(scoreRef.current)}`);
     setSavingScore(true);
     setError("");
     void saveBasketballScore(scoreRef.current)
@@ -232,7 +245,7 @@ export function BasketballGamePage() {
         setError(reason instanceof Error ? reason.message : "Не удалось сохранить результат");
       })
       .finally(() => setSavingScore(false));
-  }, [active, changePhase, debug, phase, shots, timeLeft]);
+  }, [active, bestScore, changePhase, debug, phase, shots, timeLeft]);
 
   useEffect(() => {
     if (!active || paused || (phase !== "aim" && phase !== "power")) return;
@@ -343,6 +356,7 @@ export function BasketballGamePage() {
     setHoop(randomHoopPosition());
     setScene(nextScene);
     setShot(null);
+    setIsNewRecord(false);
     setError("");
     setMessage("Поймай кольцо прицелом");
     setActive(true);
@@ -398,6 +412,7 @@ export function BasketballGamePage() {
       setShots(0);
       setTimeLeft(GAME_DURATION_SECONDS);
       setBestScore(0);
+      setIsNewRecord(false);
       changePhase("idle");
       setMessage("Результат сброшен. Нажмите «Начать игру»");
       setResetOpen(false);
@@ -473,6 +488,7 @@ export function BasketballGamePage() {
             <div className="power-meter" role="meter" aria-label="Сила броска" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(power)}>
               <span className="power-target"/><i style={{ width: `${power}%` }}/>
             </div>
+            {phase === "finished" && isNewRecord && <div className="basketball-record-banner" role="status"><span>Новый рекорд!</span></div>}
             {paused && <div className="basketball-pause">Пауза</div>}
           </div>
 
