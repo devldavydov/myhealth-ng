@@ -395,6 +395,8 @@ export function BasketballGamePage() {
           <div className={`basketball-court scene-${scene}`} aria-label="Игровая площадка">
             <div className="court-scenery" aria-hidden="true" />
             <div className="court-lamps" aria-hidden="true">
+              <i className="court-beam court-beam-left" />
+              <i className="court-beam court-beam-right" />
               <span className="court-lamp court-lamp-left"><img alt="" src="/game-assets/court-lamp-inward.webp" /><i className="court-lamp-light" /></span>
               <span className="court-lamp court-lamp-right"><img alt="" src="/game-assets/court-lamp-inward.webp" /><i className="court-lamp-light" /></span>
             </div>
