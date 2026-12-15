@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   ApiError,
   createBundle,
@@ -48,14 +48,16 @@ export function mergeBundleItems(current: FormItem[], added: BundleItem[]): Form
 
 export function BundleFormPage() {
   const { key } = useParams<{ key: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const editing = key !== undefined;
+  const sourceKey = key ?? (searchParams.get("copyFrom") || undefined);
   const [name, setName] = useState("");
   const [items, setItems] = useState<FormItem[]>([]);
   const [nameError, setNameError] = useState("");
   const [itemsError, setItemsError] = useState("");
   const [weightErrors, setWeightErrors] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(editing);
+  const [loading, setLoading] = useState(sourceKey !== undefined);
   const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -63,10 +65,10 @@ export function BundleFormPage() {
   const [pickerMessage, setPickerMessage] = useState("");
 
   useEffect(() => {
-    if (!key) return;
+    if (!sourceKey) return;
     let cancelled = false;
     setLoading(true);
-    void getBundleByKey(key)
+    void getBundleByKey(sourceKey)
       .then((bundle) => {
         if (cancelled) return;
         setName(bundle.name);
@@ -77,7 +79,7 @@ export function BundleFormPage() {
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [key]);
+  }, [sourceKey]);
 
   async function addOption(option: FoodBundleOption) {
     setPickerMessage("");

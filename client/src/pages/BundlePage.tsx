@@ -127,6 +127,7 @@ export function BundlePage() {
                 </dl>
                 <div className="food-actions">
                   <Link className="text-button" to={`/bundle/${encodeURIComponent(bundle.key)}/edit`}>Редактировать</Link>
+                  <Link className="text-button" to={`/bundle/new?copyFrom=${encodeURIComponent(bundle.key)}`}>Создать копию</Link>
                   <button className="text-button danger" disabled={deletingKey === bundle.key} type="button" onClick={() => setBundleToDelete(bundle)}>
                     {deletingKey === bundle.key ? "Удаляем…" : "Удалить"}
                   </button>

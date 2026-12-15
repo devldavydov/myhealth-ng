@@ -632,12 +632,40 @@ describe("MyHealth SPA", () => {
 
     expect(await screen.findByRole("heading", { name: "Завтрак" })).toBeInTheDocument();
     expect(screen.getByText("1 продуктов · 200 г")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Создать копию" })).toHaveAttribute("href", `/bundle/new?copyFrom=${bundleKey}`);
     fireEvent.click(screen.getByRole("button", { name: "Удалить" }));
     const dialog = screen.getByRole("dialog", { name: "Удалить бандл?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Удалить" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(itemURL, { method: "DELETE" }));
     expect(await screen.findByText("Бандлов пока нет. Добавьте первый.")).toBeInTheDocument();
+  });
+
+  it("создаёт копию бандла с предзаполненными полями", async () => {
+    let createdBody: Record<string, unknown> | undefined;
+    const itemURL = "/api/bundle/" + bundleKey;
+    const fetchMock = vi.fn().mockImplementation(async (input: string, init?: RequestInit) => {
+      if (input === "/api/me") return response({ data: user });
+      if (input === itemURL) return response({ data: bundle });
+      if (input === "/api/bundle" && init?.method === "POST") {
+        createdBody = JSON.parse(String(init.body)) as Record<string, unknown>;
+        return response({ data: bundle });
+      }
+      return response({ data: [] });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<MemoryRouter initialEntries={[`/bundle/new?copyFrom=${bundleKey}`]}><App /></MemoryRouter>);
+
+    expect(await screen.findByRole("heading", { name: "Добавить бандл" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Название")).toHaveValue("Завтрак");
+    expect(screen.getByLabelText("Вес продукта Творог")).toHaveValue("200");
+    fireEvent.click(screen.getByRole("button", { name: "Добавить" }));
+
+    await waitFor(() => expect(createdBody).toEqual({
+      name: "Завтрак",
+      items: [{ foodKey: food.key, weight: 200 }]
+    }));
+    expect(fetchMock).not.toHaveBeenCalledWith(itemURL, expect.objectContaining({ method: "PUT" }));
   });
 
   it("находит вложенный бандл и сохраняет его как плоский список еды", async () => {
